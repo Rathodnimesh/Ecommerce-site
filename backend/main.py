@@ -1,0 +1,463 @@
+import os
+from contextlib import asynccontextmanager
+from typing import List, Optional
+
+from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload, selectinload
+
+from auth import create_access_token, get_current_user, hash_password, verify_password
+from database import Base, SessionLocal, engine, get_db
+from models import CartItem, Order, OrderItem, Product, User
+from schemas import (
+    AuthResponse,
+    CartItemAdd,
+    CartItemOut,
+    CartItemUpdate,
+    CartResponse,
+    CartSyncRequest,
+    OrderCreate,
+    OrderOut,
+    ProductOut,
+    UserLogin,
+    UserOut,
+    UserRegister,
+)
+from seed import CATEGORIES, STATIC_DIR, seed_products, sync_static_images
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Sync static product images, create database tables, and seed products on startup."""
+    sync_static_images()
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_products(db)
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(
+    title="ShopKart Online Shopping API",
+    description="Beginner-friendly e-commerce backend with FastAPI & SQLite",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# Ensure static/images directory is populated and mounted at /static
+sync_static_images()
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# Enable CORS for local development, Vercel deployments, and optional FRONTEND_URL
+frontend_urls = [
+    url.strip().rstrip("/")
+    for url in os.environ.get("FRONTEND_URL", "").split(",")
+    if url.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=frontend_urls,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://[a-zA-Z0-9-]+\.vercel\.app$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def build_cart_response(db: Session, user_id: int) -> CartResponse:
+    """Fetch a user's cart items and calculate totals."""
+    cart_rows = (
+        db.query(CartItem)
+        .options(joinedload(CartItem.product))
+        .filter(CartItem.user_id == user_id)
+        .order_by(CartItem.id.asc())
+        .all()
+    )
+
+    items_out: List[CartItemOut] = []
+    total_amount = 0.0
+    total_items = 0
+
+    for row in cart_rows:
+        if not row.product:
+            continue
+        subtotal = round(row.product.price * row.quantity, 2)
+        total_amount += subtotal
+        total_items += row.quantity
+        items_out.append(
+            CartItemOut(
+                id=row.id,
+                product_id=row.product_id,
+                quantity=row.quantity,
+                product=ProductOut.model_validate(row.product),
+                subtotal=subtotal,
+            )
+        )
+
+    return CartResponse(
+        items=items_out,
+        total_items=total_items,
+        total_amount=round(total_amount, 2),
+    )
+
+
+@app.get("/")
+def health_check():
+    return {"status": "ok", "message": "ShopKart API is running"}
+
+
+# ===========================
+# 1. Buyer Authentication APIs
+# ===========================
+@app.post(
+    "/api/auth/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_buyer(payload: UserRegister, db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An account with this email already exists.",
+        )
+
+    user = User(
+        full_name=payload.full_name,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        phone_number=payload.phone_number,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id, user.email)
+    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+
+
+@app.post("/api/auth/login", response_model=AuthResponse)
+def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email).first()
+    if not user or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+
+    token = create_access_token(user.id, user.email)
+    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+
+
+@app.get("/api/auth/me", response_model=UserOut)
+def get_me(current_user: User = Depends(get_current_user)):
+    return UserOut.model_validate(current_user)
+
+
+# ===========================
+# 2. Products & Categories APIs
+# ===========================
+@app.get("/api/categories", response_model=List[str])
+def list_categories():
+    return CATEGORIES
+
+
+@app.get("/api/products", response_model=List[ProductOut])
+def list_products(
+    category: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Product)
+
+    if category and category.strip() and category.strip().lower() != "all":
+        query = query.filter(Product.category == category.strip())
+
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Product.name.ilike(term),
+                Product.description.ilike(term),
+                Product.category.ilike(term),
+            )
+        )
+
+    return query.order_by(Product.id.asc()).all()
+
+
+@app.get("/api/products/{product_id}", response_model=ProductOut)
+def get_product(product_id: int, db: Session = Depends(get_db)):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+    return product
+
+
+# ===========================
+# 3. Shopping Cart APIs
+# ===========================
+@app.get("/api/cart", response_model=CartResponse)
+def get_cart(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return build_cart_response(db, current_user.id)
+
+
+@app.post("/api/cart/add", response_model=CartResponse)
+def add_to_cart(
+    payload: CartItemAdd,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(Product.id == payload.product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+
+    existing_item = (
+        db.query(CartItem)
+        .filter(
+            CartItem.user_id == current_user.id,
+            CartItem.product_id == payload.product_id,
+        )
+        .first()
+    )
+
+    if existing_item:
+        existing_item.quantity = min(99, existing_item.quantity + payload.quantity)
+    else:
+        db.add(
+            CartItem(
+                user_id=current_user.id,
+                product_id=payload.product_id,
+                quantity=payload.quantity,
+            )
+        )
+
+    db.commit()
+    return build_cart_response(db, current_user.id)
+
+
+@app.post("/api/cart/sync", response_model=CartResponse)
+def sync_guest_cart(
+    payload: CartSyncRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Merge guest cart items from localStorage into the authenticated user's DB cart."""
+    for item in payload.items:
+        product = db.query(Product).filter(Product.id == item.product_id).first()
+        if not product:
+            continue
+        existing = (
+            db.query(CartItem)
+            .filter(
+                CartItem.user_id == current_user.id,
+                CartItem.product_id == item.product_id,
+            )
+            .first()
+        )
+        if existing:
+            existing.quantity = min(99, existing.quantity + item.quantity)
+        else:
+            db.add(
+                CartItem(
+                    user_id=current_user.id,
+                    product_id=item.product_id,
+                    quantity=item.quantity,
+                )
+            )
+    db.commit()
+    return build_cart_response(db, current_user.id)
+
+
+@app.put("/api/cart/update/{product_id}", response_model=CartResponse)
+def update_cart_quantity(
+    product_id: int,
+    payload: CartItemUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cart_item = (
+        db.query(CartItem)
+        .filter(
+            CartItem.user_id == current_user.id,
+            CartItem.product_id == product_id,
+        )
+        .first()
+    )
+    if not cart_item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Item not found in cart."
+        )
+
+    if payload.quantity <= 0:
+        db.delete(cart_item)
+    else:
+        cart_item.quantity = payload.quantity
+
+    db.commit()
+    return build_cart_response(db, current_user.id)
+
+
+@app.delete("/api/cart/remove/{product_id}", response_model=CartResponse)
+def remove_from_cart(
+    product_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cart_item = (
+        db.query(CartItem)
+        .filter(
+            CartItem.user_id == current_user.id,
+            CartItem.product_id == product_id,
+        )
+        .first()
+    )
+    if cart_item:
+        db.delete(cart_item)
+        db.commit()
+
+    return build_cart_response(db, current_user.id)
+
+
+@app.delete("/api/cart/clear", response_model=CartResponse)
+def clear_cart(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.query(CartItem).filter(CartItem.user_id == current_user.id).delete()
+    db.commit()
+    return build_cart_response(db, current_user.id)
+
+
+# ===========================
+# 4. Checkout & Orders APIs
+# ===========================
+@app.post(
+    "/api/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED
+)
+def place_order(
+    payload: OrderCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cart_items = (
+        db.query(CartItem)
+        .options(joinedload(CartItem.product))
+        .filter(CartItem.user_id == current_user.id)
+        .all()
+    )
+
+    valid_items = [item for item in cart_items if item.product is not None]
+    if not valid_items:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Your cart is empty. Add items before placing an order.",
+        )
+
+    total_amount = round(
+        sum(item.product.price * item.quantity for item in valid_items), 2
+    )
+
+    # Strict COD rule: only allowed if total_amount > 250
+    if payload.payment_method == "COD":
+        if total_amount <= 250:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cash on Delivery is only available for orders above ₹250.",
+            )
+        payment_summary = "Cash on Delivery (Pay upon arrival)"
+    else:
+        if not payload.card_details:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Debit card details are required for Debit Card payment.",
+            )
+        last4 = payload.card_details.card_number[-4:]
+        payment_summary = f"Debit Card ending in •••• {last4}"
+
+    addr = payload.delivery_address
+    order = Order(
+        user_id=current_user.id,
+        total_amount=total_amount,
+        payment_method=payload.payment_method,
+        payment_summary=payment_summary,
+        status="Confirmed",
+        delivery_full_name=addr.full_name.strip(),
+        delivery_mobile_number=addr.mobile_number,
+        delivery_street_address=addr.street_address.strip(),
+        delivery_city=addr.city.strip(),
+        delivery_state=addr.state.strip(),
+        delivery_pincode=addr.pincode,
+    )
+    db.add(order)
+    db.flush()  # Obtain order.id before adding items
+
+    for item in valid_items:
+        db.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=item.product.id,
+                product_name=item.product.name,
+                product_price=item.product.price,
+                product_image_url=item.product.image_url,
+                quantity=item.quantity,
+            )
+        )
+
+    # Clear buyer's cart upon successful order creation
+    db.query(CartItem).filter(CartItem.user_id == current_user.id).delete()
+    db.commit()
+
+    created_order = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .filter(Order.id == order.id)
+        .first()
+    )
+    return OrderOut.model_validate(created_order)
+
+
+@app.get("/api/orders", response_model=List[OrderOut])
+def get_my_orders(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    orders = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .filter(Order.user_id == current_user.id)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .all()
+    )
+    return [OrderOut.model_validate(order) for order in orders]
+
+
+@app.get("/api/orders/{order_id}", response_model=OrderOut)
+def get_order_by_id(
+    order_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    order = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .filter(Order.id == order_id, Order.user_id == current_user.id)
+        .first()
+    )
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
+        )
+    return OrderOut.model_validate(order)

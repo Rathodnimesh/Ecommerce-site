@@ -1,0 +1,94 @@
+from datetime import datetime, timezone
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import relationship
+
+from database import Base
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(120), nullable=False)
+    email = Column(String(150), unique=True, index=True, nullable=False)
+    password_hash = Column(String(256), nullable=False)
+    phone_number = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    cart_items = relationship(
+        "CartItem", back_populates="user", cascade="all, delete-orphan"
+    )
+    orders = relationship(
+        "Order", back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(160), nullable=False, index=True)
+    price = Column(Float, nullable=False)
+    description = Column(Text, nullable=False)
+    category = Column(String(60), nullable=False, index=True)
+    image_url = Column(String(500), nullable=False)
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    quantity = Column(Integer, nullable=False, default=1)
+
+    user = relationship("User", back_populates="cart_items")
+    product = relationship("Product")
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    total_amount = Column(Float, nullable=False)
+    payment_method = Column(String(40), nullable=False)
+    payment_summary = Column(String(120), nullable=False)
+    status = Column(String(40), nullable=False, default="Confirmed")
+
+    # Delivery address snapshot stored on the order
+    delivery_full_name = Column(String(120), nullable=False)
+    delivery_mobile_number = Column(String(20), nullable=False)
+    delivery_street_address = Column(String(255), nullable=False)
+    delivery_city = Column(String(100), nullable=False)
+    delivery_state = Column(String(100), nullable=False)
+    delivery_pincode = Column(String(10), nullable=False)
+
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    user = relationship("User", back_populates="orders")
+    items = relationship(
+        "OrderItem", back_populates="order", cascade="all, delete-orphan"
+    )
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(
+        Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
+    )
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    product_name = Column(String(160), nullable=False)
+    product_price = Column(Float, nullable=False)
+    product_image_url = Column(String(500), nullable=False)
+    quantity = Column(Integer, nullable=False)
+
+    order = relationship("Order", back_populates="items")

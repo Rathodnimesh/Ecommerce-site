@@ -1,0 +1,197 @@
+import re
+from datetime import datetime
+from typing import List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+# --- Auth Schemas ---
+class UserRegister(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=6, max_length=100)
+    phone_number: str = Field(..., min_length=10, max_length=15)
+
+    @field_validator("full_name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if not EMAIL_REGEX.match(cleaned):
+            raise ValueError("Please enter a valid email address.")
+        return cleaned
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) < 10 or len(digits) > 13:
+            raise ValueError("Please enter a valid 10-digit phone number.")
+        return digits
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str = Field(..., min_length=1)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+    phone_number: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+# --- Product Schemas ---
+class ProductOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    price: float
+    description: str
+    category: str
+    image_url: str
+
+
+# --- Cart Schemas ---
+class CartItemAdd(BaseModel):
+    product_id: int
+    quantity: int = Field(default=1, ge=1, le=99)
+
+
+class CartItemUpdate(BaseModel):
+    quantity: int = Field(..., ge=0, le=99)
+
+
+class CartSyncRequest(BaseModel):
+    items: List[CartItemAdd] = Field(default_factory=list)
+
+
+class CartItemOut(BaseModel):
+    id: int
+    product_id: int
+    quantity: int
+    product: ProductOut
+    subtotal: float
+
+
+class CartResponse(BaseModel):
+    items: List[CartItemOut]
+    total_items: int
+    total_amount: float
+
+
+# --- Order & Checkout Schemas ---
+class DeliveryAddressIn(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    mobile_number: str = Field(..., min_length=10, max_length=15)
+    street_address: str = Field(..., min_length=5, max_length=255)
+    city: str = Field(..., min_length=2, max_length=100)
+    state: str = Field(..., min_length=2, max_length=100)
+    pincode: str = Field(..., min_length=6, max_length=10)
+
+    @field_validator("mobile_number")
+    @classmethod
+    def validate_mobile(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) != 10:
+            raise ValueError("Mobile number must be exactly 10 digits.")
+        return digits
+
+    @field_validator("pincode")
+    @classmethod
+    def validate_pincode(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) != 6:
+            raise ValueError("Pincode must be exactly 6 digits.")
+        return digits
+
+
+class DebitCardDetailsIn(BaseModel):
+    cardholder_name: str = Field(..., min_length=2, max_length=120)
+    card_number: str = Field(..., min_length=16, max_length=24)
+    expiry_date: str = Field(..., min_length=5, max_length=5)
+    cvv: str = Field(..., min_length=3, max_length=4)
+
+    @field_validator("card_number")
+    @classmethod
+    def validate_card_number(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) != 16:
+            raise ValueError("Card number must be exactly 16 digits.")
+        return digits
+
+    @field_validator("expiry_date")
+    @classmethod
+    def validate_expiry(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not re.match(r"^(0[1-9]|1[0-2])/\d{2}$", cleaned):
+            raise ValueError("Expiry date must be in MM/YY format.")
+        return cleaned
+
+    @field_validator("cvv")
+    @classmethod
+    def validate_cvv(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) not in (3, 4):
+            raise ValueError("CVV must be 3 or 4 digits.")
+        return digits
+
+
+class OrderCreate(BaseModel):
+    delivery_address: DeliveryAddressIn
+    payment_method: Literal["COD", "Debit Card"]
+    card_details: Optional[DebitCardDetailsIn] = None
+
+
+class OrderItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: Optional[int]
+    product_name: str
+    product_price: float
+    product_image_url: str
+    quantity: int
+
+
+class OrderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    total_amount: float
+    payment_method: str
+    payment_summary: str
+    status: str
+    delivery_full_name: str
+    delivery_mobile_number: str
+    delivery_street_address: str
+    delivery_city: str
+    delivery_state: str
+    delivery_pincode: str
+    created_at: datetime
+    items: List[OrderItemOut]

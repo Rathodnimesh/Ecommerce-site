@@ -1,0 +1,40 @@
+export function formatINR(amount) {
+  const value = Number(amount) || 0;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+  }).format(value);
+}
+
+export function formatDate(isoString) {
+  if (!isoString) return "";
+  try {
+    return new Date(isoString).toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return isoString;
+  }
+}
+
+export function getFallbackImage(category = "Product", title = "") {
+  const label = `${category}${title ? ` • ${title.slice(0, 18)}` : ""}`
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+    <rect width="600" height="450" fill="#eef2ff"/>
+    <rect x="24" y="24" width="552" height="402" rx="18" fill="#ffffff" stroke="#c7d2fe" stroke-width="2"/>
+    <circle cx="300" cy="190" r="48" fill="#e0e7ff"/>
+    <path d="M280 190h40M300 170v40" stroke="#4f46e5" stroke-width="6" stroke-linecap="round"/>
+    <text x="300" y="282" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#1e293b" text-anchor="middle">${label}</text>
+  </svg>`;
+
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
