@@ -75,7 +75,7 @@ export default function RegisterPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Join{" "}
-            <span className="font-semibold text-indigo-600">PopCart Pulse</span>{" "}
+            <span className="font-semibold text-indigo-600">ShopKart</span>{" "}
             to shop across all categories and track your orders.
           </p>
         </div>

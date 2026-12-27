@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from auth import create_access_token, get_current_user, hash_password, verify_password
 from database import Base, SessionLocal, engine, ensure_schema_columns, get_db
-from models import CartItem, Order, OrderItem, Product, User
+from models import CartItem, Order, OrderItem, Product, User, utc_now
 from schemas import (
     AuthResponse,
     CartItemAdd,
@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="PopCart Pulse Online Shopping API",
+    title="ShopKart Online Shopping API",
     description="Beginner-friendly e-commerce backend with FastAPI & SQLite",
     version="1.0.0",
     lifespan=lifespan,
@@ -115,7 +115,7 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "message": "PopCart Pulse API is running"}
+    return {"status": "ok", "message": "ShopKart API is running"}
 
 
 # ===========================
@@ -157,6 +157,10 @@ def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
             detail="Invalid email or password.",
         )
 
+    user.last_login_at = utc_now()
+    db.commit()
+    db.refresh(user)
+
     token = create_access_token(user.id, user.email)
     return AuthResponse(access_token=token, user=UserOut.model_validate(user))
 
@@ -164,6 +168,16 @@ def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
 @app.get("/api/auth/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)):
     return UserOut.model_validate(current_user)
+
+
+@app.get("/api/users", response_model=List[UserOut])
+def list_registered_users(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return registered buyer accounts stored in SQLite (safe fields only)."""
+    users = db.query(User).order_by(User.id.desc()).all()
+    return [UserOut.model_validate(u) for u in users]
 
 
 # ===========================
@@ -381,13 +395,8 @@ def place_order(
     delivery_charge = 199.0 if payload.delivery_type == "Fast Delivery" else 0.0
     total_amount = round(discounted_subtotal + delivery_charge, 2)
 
-    # Strict COD rule: only allowed if discounted items subtotal > 250
+    # Cash on Delivery is available on all items
     if payload.payment_method == "COD":
-        if discounted_subtotal <= 250:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cash on Delivery is only available for orders above ₹250.",
-            )
         payment_summary = "Cash on Delivery (Pay upon arrival)"
     else:
         if not payload.card_details:

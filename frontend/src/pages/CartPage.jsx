@@ -233,16 +233,13 @@ export default function CartPage() {
               </span>
             </div>
 
-            {totalAmount <= 250 && (
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                <span>
-                  Cash on Delivery is only available for orders above ₹250. Add{" "}
-                  <strong>{formatINR(251 - totalAmount)}</strong> more to unlock
-                  COD, or pay easily via Debit Card.
-                </span>
-              </div>
-            )}
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <span>
+                Cash on Delivery (COD) and Debit Card are both available on all
+                items!
+              </span>
+            </div>
 
             <button
               type="button"

@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   User,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -35,27 +36,12 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <Link
-          to="/"
-          className="group flex items-center gap-2.5"
-        >
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20 transition-transform group-hover:scale-105">
+        <Link to="/" className="group flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm transition-transform group-hover:scale-105">
             <ShoppingBag className="h-5 w-5" />
-            <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-fuchsia-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-fuchsia-400 ring-2 ring-white" />
-            </span>
           </span>
-          <span className="flex items-baseline gap-1.5 text-xl font-black tracking-tight">
-            <span className="text-slate-900">
-              Pop
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent">
-                Cart
-              </span>
-            </span>
-            <span className="rounded-full bg-gradient-to-r from-indigo-50 to-fuchsia-50 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-widest text-fuchsia-600 ring-1 ring-fuchsia-200">
-              Pulse
-            </span>
+          <span className="text-xl font-extrabold tracking-tight text-slate-900">
+            Shop<span className="text-indigo-600">Kart</span>
           </span>
         </Link>
 
@@ -70,6 +56,11 @@ export default function Navbar() {
               <NavLink to="/orders" className={navLinkClass}>
                 <Package className="h-4 w-4" />
                 My Orders
+              </NavLink>
+
+              <NavLink to="/profile" className={navLinkClass}>
+                <Users className="h-4 w-4" />
+                User Data
               </NavLink>
 
               <NavLink to="/cart" className={navLinkClass}>
@@ -87,10 +78,13 @@ export default function Navbar() {
               <div className="mx-2 h-5 w-px bg-slate-200" />
 
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700">
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                >
                   <User className="h-4 w-4 text-indigo-600" />
                   <span className="max-w-[140px] truncate">{user?.full_name}</span>
-                </div>
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -196,6 +190,14 @@ export default function Navbar() {
             >
               <Package className="h-4 w-4" />
               My Orders
+            </NavLink>
+            <NavLink
+              to="/profile"
+              className={navLinkClass}
+              onClick={() => setMobileOpen(false)}
+            >
+              <Users className="h-4 w-4" />
+              User Data
             </NavLink>
 
             <div className="my-2 border-t border-slate-100" />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -33,7 +33,6 @@ export default function CheckoutPage() {
   );
   const deliveryCharge = deliveryType === "Fast Delivery" ? 199 : 0;
   const finalTotal = totalAmount + deliveryCharge;
-  const isCodAllowed = totalAmount > 250;
 
   const [address, setAddress] = useState({
     full_name: user?.full_name || "",
@@ -44,9 +43,7 @@ export default function CheckoutPage() {
     pincode: "",
   });
 
-  const [paymentMethod, setPaymentMethod] = useState(
-    isCodAllowed ? "COD" : "Debit Card"
-  );
+  const [paymentMethod, setPaymentMethod] = useState("COD");
 
   const [card, setCard] = useState({
     cardholder_name: user?.full_name || "",
@@ -57,13 +54,6 @@ export default function CheckoutPage() {
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  // Enforce strict COD rule whenever totalAmount changes
-  useEffect(() => {
-    if (!isCodAllowed && paymentMethod === "COD") {
-      setPaymentMethod("Debit Card");
-    }
-  }, [isCodAllowed, paymentMethod]);
 
   const handleAddressChange = (e) => {
     setAddress((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -109,10 +99,6 @@ export default function CheckoutPage() {
     const pincodeDigits = address.pincode.replace(/\D/g, "");
     if (pincodeDigits.length !== 6) {
       return "Pincode must be exactly 6 digits.";
-    }
-
-    if (paymentMethod === "COD" && !isCodAllowed) {
-      return "Cash on Delivery is only available for orders above ₹250.";
     }
 
     if (paymentMethod === "Debit Card") {
@@ -441,12 +427,10 @@ export default function CheckoutPage() {
             <div className="mt-5 space-y-4">
               {/* Option 1: Cash on Delivery (COD) */}
               <label
-                className={`block rounded-2xl border p-4 transition ${
-                  !isCodAllowed
-                    ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-75"
-                    : paymentMethod === "COD"
-                      ? "cursor-pointer border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/15"
-                      : "cursor-pointer border-slate-200 hover:border-slate-300"
+                className={`block cursor-pointer rounded-2xl border p-4 transition ${
+                  paymentMethod === "COD"
+                    ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/15"
+                    : "border-slate-200 hover:border-slate-300"
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -454,10 +438,9 @@ export default function CheckoutPage() {
                     type="radio"
                     name="payment_method"
                     value="COD"
-                    disabled={!isCodAllowed}
                     checked={paymentMethod === "COD"}
                     onChange={() => setPaymentMethod("COD")}
-                    className="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500 disabled:cursor-not-allowed"
+                    className="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500"
                   />
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
@@ -465,24 +448,13 @@ export default function CheckoutPage() {
                         <Banknote className="h-4 w-4 text-emerald-600" />
                         Cash on Delivery (COD)
                       </span>
-                      {isCodAllowed ? (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                          Available
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                          Unavailable
-                        </span>
-                      )}
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                        Available on All Items
+                      </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
                       Pay in cash or UPI when your order arrives at your doorstep.
                     </p>
-                    {!isCodAllowed && (
-                      <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-                        Cash on Delivery is only available for orders above ₹250.
-                      </p>
-                    )}
                   </div>
                 </div>
               </label>

@@ -26,6 +26,13 @@ def ensure_schema_columns() -> None:
     table_names = set(inspector.get_table_names())
 
     alter_statements = []
+    if "users" in table_names:
+        user_cols = {col["name"] for col in inspector.get_columns("users")}
+        if "last_login_at" not in user_cols:
+            alter_statements.append(
+                "ALTER TABLE users ADD COLUMN last_login_at DATETIME"
+            )
+
     if "products" in table_names:
         prod_cols = {col["name"] for col in inspector.get_columns("products")}
         if "original_price" not in prod_cols:

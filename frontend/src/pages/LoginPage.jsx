@@ -46,7 +46,7 @@ export default function LoginPage() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Sign in to manage your cart and place orders on{" "}
-            <span className="font-semibold text-indigo-600">PopCart Pulse</span>.
+            <span className="font-semibold text-indigo-600">ShopKart</span>.
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          New to PopCart Pulse?{" "}
+          New to ShopKart?{" "}
           <Link
             to="/register"
             state={{ from: location.state?.from }}

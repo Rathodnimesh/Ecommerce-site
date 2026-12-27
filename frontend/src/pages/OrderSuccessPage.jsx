@@ -67,7 +67,7 @@ export default function OrderSuccessPage() {
             Order Placed Successfully!
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Thank you for shopping with PopCart Pulse. Your order{" "}
+            Thank you for shopping with ShopKart. Your order{" "}
             <span className="font-semibold text-slate-900">#{order.id}</span> has
             been confirmed.
           </p>

@@ -66,94 +66,173 @@ PRODUCT_IMAGE_FILES = {
 }
 
 
-def _make_discounted_price(original_price: float) -> float:
-    return float(round(original_price * (100 - DISCOUNT_PERCENT) / 100))
-
-
-def _write_variant_svgs(filename: str, b64_data: str, category: str, title: str) -> None:
-    """Create 4 distinct visual studio views (total 5 photos per item) embedding the real photo."""
+def _write_variant_svgs(
+    filename: str, b64_data: str, category: str, title: str, price: float
+) -> None:
+    """Create 9 distinct, newly designed studio SVG photo cards (10 total photos per item)."""
     slug = os.path.splitext(filename)[0]
     safe_cat = html.escape(category.upper())
-    safe_title = html.escape(title[:34] + ("..." if len(title) > 34 else ""))
+    safe_title = html.escape(title[:32] + ("..." if len(title) > 32 else ""))
+    price_label = f"INR {int(round(price)):,}"
     img_href = f"data:image/jpeg;base64,{b64_data}"
 
     variants = {
-        # Photo 2: Zoomed Close-Up Detail on warm studio card
+        # Photo 2: Warm Amber Macro Close-Up
         f"{slug}-2.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
   <defs>
-    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fff7ed"/>
-      <stop offset="100%" stop-color="#fef3c7"/>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff7ed"/><stop offset="100%" stop-color="#fde68a"/>
     </linearGradient>
-    <clipPath id="clip2"><rect x="30" y="30" width="540" height="390" rx="22"/></clipPath>
+    <clipPath id="c2"><rect x="28" y="28" width="544" height="394" rx="22"/></clipPath>
   </defs>
-  <rect width="600" height="450" fill="url(#bg2)"/>
-  <g clip-path="url(#clip2)">
-    <image href="{img_href}" x="-110" y="-75" width="820" height="615" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="600" height="450" fill="url(#g2)"/>
+  <g clip-path="url(#c2)">
+    <image href="{img_href}" x="-95" y="-65" width="790" height="590" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <rect x="30" y="30" width="540" height="390" rx="22" fill="none" stroke="#f59e0b" stroke-width="3" stroke-opacity="0.35"/>
-  <rect x="46" y="46" width="156" height="30" rx="15" fill="#1e293b" fill-opacity="0.82"/>
-  <text x="124" y="66" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">CLOSE-UP DETAIL</text>
+  <rect x="28" y="28" width="544" height="394" rx="22" fill="none" stroke="#f59e0b" stroke-width="3"/>
+  <rect x="44" y="44" width="165" height="30" rx="15" fill="#1e293b" fill-opacity="0.86"/>
+  <text x="126" y="63" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2/10 • MACRO DETAIL</text>
 </svg>""",
-        # Photo 3: Alternate Mirrored Studio Angle on cool indigo pedestal
+        # Photo 3: Indigo Mirrored Pedestal Angle
         f"{slug}-3.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
   <defs>
-    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#eef2ff"/>
-      <stop offset="100%" stop-color="#e0e7ff"/>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef2ff"/><stop offset="100%" stop-color="#c7d2fe"/>
     </linearGradient>
-    <clipPath id="clip3"><rect x="65" y="45" width="470" height="350" rx="24"/></clipPath>
+    <clipPath id="c3"><rect x="70" y="42" width="460" height="340" rx="24"/></clipPath>
   </defs>
-  <rect width="600" height="450" fill="url(#bg3)"/>
-  <ellipse cx="300" cy="405" rx="190" ry="18" fill="#6366f1" fill-opacity="0.16"/>
-  <g clip-path="url(#clip3)">
+  <rect width="600" height="450" fill="url(#g3)"/>
+  <ellipse cx="300" cy="402" rx="195" ry="18" fill="#4f46e5" fill-opacity="0.18"/>
+  <g clip-path="url(#c3)">
     <g transform="translate(600, 0) scale(-1, 1)">
-      <image href="{img_href}" x="65" y="45" width="470" height="350" preserveAspectRatio="xMidYMid slice"/>
+      <image href="{img_href}" x="70" y="42" width="460" height="340" preserveAspectRatio="xMidYMid slice"/>
     </g>
   </g>
-  <rect x="65" y="45" width="470" height="350" rx="24" fill="none" stroke="#818cf8" stroke-width="2"/>
-  <rect x="414" y="60" width="106" height="28" rx="14" fill="#4f46e5"/>
-  <text x="467" y="78" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">ALT ANGLE</text>
+  <rect x="70" y="42" width="460" height="340" rx="24" fill="none" stroke="#6366f1" stroke-width="2.5"/>
+  <rect x="400" y="56" width="118" height="28" rx="14" fill="#4f46e5"/>
+  <text x="459" y="74" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">3/10 • ALT ANGLE</text>
 </svg>""",
-        # Photo 4: Dark Edition Studio Spotlight
+        # Photo 4: Midnight Neon Dark Studio Edition
         f"{slug}-4.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
   <defs>
-    <radialGradient id="bg4" cx="50%" cy="45%" r="65%">
-      <stop offset="0%" stop-color="#312e81"/>
-      <stop offset="100%" stop-color="#0f172a"/>
+    <radialGradient id="g4" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#3730a3"/><stop offset="100%" stop-color="#090d16"/>
     </radialGradient>
-    <clipPath id="clip4"><rect x="95" y="65" width="410" height="305" rx="20"/></clipPath>
+    <clipPath id="c4"><rect x="90" y="58" width="420" height="310" rx="22"/></clipPath>
   </defs>
-  <rect width="600" height="450" fill="url(#bg4)"/>
-  <g clip-path="url(#clip4)">
-    <image href="{img_href}" x="95" y="65" width="410" height="305" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="600" height="450" fill="url(#g4)"/>
+  <g clip-path="url(#c4)">
+    <image href="{img_href}" x="90" y="58" width="420" height="310" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <rect x="95" y="65" width="410" height="305" rx="20" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-opacity="0.6"/>
-  <rect x="110" y="80" width="110" height="28" rx="14" fill="#db2777"/>
-  <text x="165" y="98" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">10% OFF DEAL</text>
-  <text x="300" y="408" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#e2e8f0" text-anchor="middle">STUDIO EDITION • {safe_cat}</text>
+  <rect x="90" y="58" width="420" height="310" rx="22" fill="none" stroke="#a855f7" stroke-width="2.5"/>
+  <rect x="106" y="74" width="142" height="28" rx="14" fill="#7c3aed"/>
+  <text x="177" y="92" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#ffffff" text-anchor="middle">4/10 • DARK EDITION</text>
+  <text x="300" y="408" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0" text-anchor="middle">SHOPKART STUDIO • {safe_cat}</text>
 </svg>""",
-        # Photo 5: Product Highlights & Fast Delivery Showcase Card
+        # Photo 5: Emerald Mint Fresh Showcase
         f"{slug}-5.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
-  <rect width="600" height="450" fill="#f8fafc"/>
-  <rect x="22" y="22" width="556" height="406" rx="24" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
-  <clipPath id="clip5"><rect x="44" y="48" width="245" height="290" rx="18"/></clipPath>
-  <g clip-path="url(#clip5)">
-    <image href="{img_href}" x="44" y="48" width="245" height="290" preserveAspectRatio="xMidYMid slice"/>
+  <defs>
+    <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#a7f3d0"/>
+    </linearGradient>
+    <clipPath id="c5"><rect x="52" y="50" width="290" height="350" rx="20"/></clipPath>
+  </defs>
+  <rect width="600" height="450" fill="url(#g5)"/>
+  <g clip-path="url(#c5)">
+    <image href="{img_href}" x="52" y="50" width="290" height="350" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <rect x="314" y="54" width="120" height="28" rx="14" fill="#eef2ff"/>
-  <text x="374" y="72" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#4338ca" text-anchor="middle">{safe_cat}</text>
-  <text x="314" y="114" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#0f172a">{safe_title}</text>
+  <rect x="364" y="64" width="194" height="320" rx="20" fill="#ffffff" stroke="#6ee7b7" stroke-width="2"/>
+  <text x="461" y="106" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#059669" text-anchor="middle">5/10 • FRESH EDITION</text>
+  <text x="461" y="146" font-family="system-ui, sans-serif" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">{safe_cat}</text>
+  <rect x="386" y="176" width="150" height="42" rx="12" fill="#ecfdf5"/>
+  <text x="461" y="202" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#047857" text-anchor="middle">{price_label}</text>
+  <text x="461" y="256" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">100% Original Quality</text>
+  <text x="461" y="284" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Cash on Delivery Ready</text>
+  <text x="461" y="312" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Fast Express Dispatch</text>
+</svg>""",
+        # Photo 6: Rose Coral Circular Spotlight Frame
+        f"{slug}-6.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1f2"/><stop offset="100%" stop-color="#fecdd3"/>
+    </linearGradient>
+    <clipPath id="c6"><circle cx="300" cy="215" r="162"/></clipPath>
+  </defs>
+  <rect width="600" height="450" fill="url(#g6)"/>
+  <circle cx="300" cy="215" r="174" fill="#ffffff" stroke="#fb7185" stroke-width="3"/>
+  <g clip-path="url(#c6)">
+    <image href="{img_href}" x="130" y="50" width="340" height="330" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <rect x="208" y="396" width="184" height="30" rx="15" fill="#e11d48"/>
+  <text x="300" y="415" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">6/10 • SPOTLIGHT VIEW</text>
+</svg>""",
+        # Photo 7: Diagonal Gallery Card on Architectural Grid
+        f"{slug}-7.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <rect width="600" height="450" fill="#f1f5f9"/>
+  <path d="M0 90H600M0 180H600M0 270H600M0 360H600M120 0V450M240 0V450M360 0V450M480 0V450" stroke="#e2e8f0" stroke-width="1"/>
+  <g transform="rotate(-4 300 225)">
+    <rect x="92" y="54" width="416" height="332" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <clipPath id="c7"><rect x="110" y="72" width="380" height="265" rx="16"/></clipPath>
+    <g clip-path="url(#c7)">
+      <image href="{img_href}" x="110" y="72" width="380" height="265" preserveAspectRatio="xMidYMid slice"/>
+    </g>
+    <text x="300" y="366" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#334155" text-anchor="middle">7/10 • GALLERY ANGLE • {safe_cat}</text>
+  </g>
+</svg>""",
+        # Photo 8: Deep Teal Lower-Detail Zoom
+        f"{slug}-8.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <defs>
+    <linearGradient id="g8" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#134e4a"/>
+    </linearGradient>
+    <clipPath id="c8"><rect x="44" y="42" width="512" height="340" rx="22"/></clipPath>
+  </defs>
+  <rect width="600" height="450" fill="url(#g8)"/>
+  <g clip-path="url(#c8)">
+    <image href="{img_href}" x="-130" y="-120" width="840" height="630" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <rect x="44" y="42" width="512" height="340" rx="22" fill="none" stroke="#5eead4" stroke-width="2.5"/>
+  <text x="300" y="418" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#ccfbf1" text-anchor="middle">8/10 • TEXTURE &amp; FINISH ZOOM</text>
+</svg>""",
+        # Photo 9: ShopKart COD & Assured Card
+        f"{slug}-9.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <rect width="600" height="450" fill="#f8fafc"/>
+  <rect x="24" y="24" width="552" height="402" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <clipPath id="c9"><rect x="44" y="48" width="245" height="300" rx="18"/></clipPath>
+  <g clip-path="url(#c9)">
+    <image href="{img_href}" x="44" y="48" width="245" height="300" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <rect x="314" y="54" width="136" height="28" rx="14" fill="#eef2ff"/>
+  <text x="382" y="72" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#4338ca" text-anchor="middle">9/10 • ASSURED</text>
+  <text x="314" y="114" font-family="system-ui, sans-serif" font-size="15" font-weight="800" fill="#0f172a">{safe_title}</text>
   <rect x="314" y="140" width="240" height="54" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
-  <text x="332" y="164" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#047857">FLAT 10% DISCOUNT</text>
-  <text x="332" y="182" font-family="system-ui, sans-serif" font-size="11" fill="#065f46">Instant savings applied on MRP</text>
+  <text x="332" y="164" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#047857">CASH ON DELIVERY</text>
+  <text x="332" y="182" font-family="system-ui, sans-serif" font-size="11" fill="#065f46">Available on all ShopKart items</text>
   <rect x="314" y="208" width="240" height="54" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
-  <text x="332" y="232" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#1d4ed8">FAST DELIVERY AVAILABLE</text>
-  <text x="332" y="250" font-family="system-ui, sans-serif" font-size="11" fill="#1e40af">Express shipping at ₹199</text>
-  <rect x="314" y="276" width="240" height="54" rx="12" fill="#faf5ff" stroke="#e9d5ff"/>
-  <text x="332" y="300" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#7e22ce">POPCART PULSE ASSURED</text>
-  <text x="332" y="318" font-family="system-ui, sans-serif" font-size="11" fill="#6b21a8">Quality checked before dispatch</text>
-  <text x="300" y="395" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#64748b" text-anchor="middle">VIEW 5 OF 5 • PRODUCT HIGHLIGHTS</text>
+  <text x="332" y="232" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#1d4ed8">FAST DELIVERY ₹199</text>
+  <text x="332" y="250" font-family="system-ui, sans-serif" font-size="11" fill="#1e40af">Express 1–2 day shipping</text>
+  <rect x="314" y="276" width="240" height="54" rx="12" fill="#fdf2f8" stroke="#fbcfe8"/>
+  <text x="332" y="300" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#be185d">10% OFF CART TOTAL</text>
+  <text x="332" y="318" font-family="system-ui, sans-serif" font-size="11" fill="#9d174d">Auto-applied in your Cart</text>
+  <text x="300" y="398" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#64748b" text-anchor="middle">SHOPKART VERIFIED PRODUCT</text>
+</svg>""",
+        # Photo 10: Unboxing & Package Overview Card
+        f"{slug}-10.svg": f"""<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+  <defs>
+    <linearGradient id="g10" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <clipPath id="c10"><rect x="130" y="42" width="340" height="240" rx="20"/></clipPath>
+  </defs>
+  <rect width="600" height="450" fill="url(#g10)"/>
+  <g clip-path="url(#c10)">
+    <image href="{img_href}" x="130" y="42" width="340" height="240" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <rect x="130" y="42" width="340" height="240" rx="20" fill="none" stroke="#818cf8" stroke-width="2.5"/>
+  <rect x="70" y="304" width="460" height="106" rx="18" fill="#ffffff" fill-opacity="0.1"/>
+  <text x="300" y="336" font-family="system-ui, sans-serif" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle">10/10 • IN THE BOX &amp; CARE GUIDE</text>
+  <text x="300" y="364" font-family="system-ui, sans-serif" font-size="12" fill="#c7d2fe" text-anchor="middle">{safe_title} • {price_label}</text>
+  <text x="300" y="390" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#a5f3fc" text-anchor="middle">7-Day Easy Replacement • Safe Tamper-Proof Packaging</text>
 </svg>""",
     }
 
@@ -169,12 +248,8 @@ def image_url_for(filename: str) -> str:
 
 def gallery_urls_for(filename: str) -> list[str]:
     slug = os.path.splitext(filename)[0]
-    return [
-        image_url_for(filename),
-        image_url_for(f"{slug}-2.svg"),
-        image_url_for(f"{slug}-3.svg"),
-        image_url_for(f"{slug}-4.svg"),
-        image_url_for(f"{slug}-5.svg"),
+    return [image_url_for(filename)] + [
+        image_url_for(f"{slug}-{i}.svg") for i in range(2, 11)
     ]
 
 
@@ -193,96 +268,96 @@ CATEGORIES = [
     "Chair",
 ]
 
-# One unique set of 5 different photos per product + 10% discount on every item
+# Each product has 10 distinct photos and detailed product description
 _RAW_PRODUCTS = [
     {
         "name": "OnePlus Nord CE 4 5G (8GB/128GB)",
         "original_price": 24999.0,
-        "description": "6.7-inch 120Hz AMOLED display, Snapdragon 7 Gen 3 processor, 5500mAh battery with 100W SUPERVOOC fast charging.",
+        "description": "Experience flagship-grade speed with a 6.7-inch 120Hz Aqua Touch AMOLED display, Qualcomm Snapdragon 7 Gen 3 octa-core processor, 50MP Sony LYT-600 OIS main camera, and massive 5500mAh battery with 100W SUPERVOOC fast charger included in the box. Ideal for gaming, 5G streaming, and all-day multitasking.",
         "category": "Mobile",
         "image_file": "mobile.jpg",
     },
     {
         "name": "Shockproof Matte Silicone Mobile Back Cover",
         "original_price": 89.0,
-        "description": "Slim matte-black shockproof silicone phone back cover with reinforced bumper corners and raised camera lens protection.",
+        "description": "Engineered with flexible shock-absorbing TPU silicone and a soft anti-fingerprint matte finish. Features reinforced air-cushion bumper corners, raised camera ring bezel to prevent lens scratches, tactile responsive button covers, and slim pocket-friendly grip for everyday drop protection.",
         "category": "Mobile",
         "image_file": "mobile-cover.jpg",
     },
     {
         "name": "boAt Rockerz 450 Pro Wireless Headphones",
         "original_price": 1799.0,
-        "description": "40mm dynamic drivers, up to 70 hours playback, ASAP fast charge, and dual pairing Bluetooth v5.0.",
+        "description": "Immerse yourself in punchy bass with 40mm dynamic drivers and up to 70 hours of non-stop wireless playback. Supports ASAP Fast Charge (10 mins = 10 hours), Bluetooth v5.0 dual-device pairing, soft cushioned over-ear cups for long listening comfort, and built-in mic for crystal-clear calls.",
         "category": "Headphone",
         "image_file": "headphone.jpg",
     },
     {
         "name": "Classic Oxford Cotton Formal Shirt (Sky Blue)",
         "original_price": 1199.0,
-        "description": "100% breathable combed cotton regular-fit shirt with button-down collar, ideal for office and casual wear.",
+        "description": "Tailored from 100% breathable combed Oxford cotton for all-day comfort in Indian weather. Designed with a structured button-down collar, tailored regular fit, curved hem, and durable mother-of-pearl buttons—perfect for office meetings, college presentations, and smart-casual evenings.",
         "category": "Shirt",
         "image_file": "shirt.jpg",
     },
     {
         "name": "Essential Cotton Crew Neck T-Shirt (Navy)",
         "original_price": 249.0,
-        "description": "Soft 180 GSM bio-washed cotton everyday crew-neck tee with ribbed collar and pre-shrunk fabric.",
+        "description": "Crafted from 180 GSM bio-washed 100% combed cotton jersey for ultra-soft feel and zero pilling. Features a shape-retaining ribbed crew neck, pre-shrunk fabric, double-stitched sleeves, and breathable everyday fit that pairs effortlessly with jeans, joggers, or shorts.",
         "category": "T-Shirt",
         "image_file": "tshirt.jpg",
     },
     {
         "name": "Wildcraft 32L Laptop & Travel Backpack",
         "original_price": 1599.0,
-        "description": "Water-resistant polyester backpack with padded 15.6-inch laptop sleeve, 3 compartments, and side bottle pocket.",
+        "description": "Built tough with water-resistant ripstop polyester, a padded 15.6-inch laptop compartment, 3 spacious zippered sections, quick-access front organizer pocket, side mesh water-bottle holder, and ergonomic breathable padded shoulder straps for daily commute or weekend trips.",
         "category": "Bags",
         "image_file": "bags.jpg",
     },
     {
         "name": "Fastrack Analog Leather Strap Watch",
         "original_price": 2195.0,
-        "description": "Minimalist matte black dial with genuine brown leather strap and 5 ATM water resistance.",
+        "description": "Sleek minimalist matte-black analog dial encased in brushed stainless steel, paired with a supple genuine brown leather strap. Backed by reliable quartz movement, scratch-resistant mineral glass, and 5 ATM (50m) water resistance for daily office and weekend wear.",
         "category": "Watch",
         "image_file": "watch.jpg",
     },
     {
         "name": "SG Economy Complete Kashmir Willow Cricket Kit",
         "original_price": 5499.0,
-        "description": "Full-size Kashmir willow bat, batting pads, gloves, thigh guard, abdominal guard, helmet, and kitbag.",
+        "description": "Complete ready-to-play cricket set featuring a full-size seasoned Kashmir willow bat with chevron grip, lightweight dual-density batting leg guards, padded batting gloves, thigh guard, abdominal guard, protective helmet with steel grille, and heavy-duty carry kitbag.",
         "category": "Cricket Kit",
         "image_file": "cricket-kit.jpg",
     },
     {
         "name": "Hero Sprint Pro 26T Single Speed Mountain Cycle",
         "original_price": 7499.0,
-        "description": "Sturdy steel MTB frame, front suspension fork, double-wall alloy rims, and dual V-brakes.",
+        "description": "Conquer city streets and rough trails on a high-tensile steel MTB frame with front suspension fork, 26-inch wide knobby tyres, rust-free double-wall alloy rims, responsive dual V-brakes, ergonomic PU saddle, and anti-skid pedals. Ideal for riders 5 ft to 5 ft 10 in.",
         "category": "Cycle",
         "image_file": "cycle.jpg",
     },
     {
         "name": "Xiaomi X Series 43-inch 4K Ultra HD Smart Google TV",
         "original_price": 26999.0,
-        "description": "4K Dolby Vision LED panel, 30W Dolby Audio speakers, built-in Chromecast, and PatchWall + Google TV.",
+        "description": "Bring cinema home with a bezel-less 4K UHD (3840x2160) Dolby Vision LED display powered by Vivid Picture Engine. Equipped with 30W Dolby Audio & DTS-X stereo speakers, built-in Google TV + Chromecast, dual-band Wi-Fi, 3 HDMI ports, and 2 USB ports.",
         "category": "TV",
         "image_file": "tv.jpg",
     },
     {
         "name": "HP Pavilion 15 (Intel Core i5 13th Gen / 16GB / 512GB SSD)",
         "original_price": 56990.0,
-        "description": "15.6-inch FHD IPS anti-glare display, backlit keyboard, Iris Xe graphics, and Windows 11 Home.",
+        "description": "High-performance thin-and-light laptop featuring 13th Gen Intel Core i5 processor, 16GB DDR4 RAM, fast 512GB PCIe NVMe SSD, 15.6-inch Full HD IPS micro-edge anti-glare display, backlit keyboard, Intel Iris Xe graphics, B&O dual speakers, and Windows 11 Home.",
         "category": "Laptop",
         "image_file": "laptop.jpg",
     },
     {
         "name": "Reynolds Smooth Gel Pen & Highlighter Combo (12 Pcs)",
         "original_price": 149.0,
-        "description": "8 smudge-free blue/black gel pens paired with 4 pastel chisel-tip highlighters and spiral notebooks.",
+        "description": "Complete student & office writing bundle containing 8 waterproof smudge-free blue and black gel pens (0.7mm smooth tip), 4 vibrant pastel chisel-tip highlighters, and ruled spiral note sheets—crafted for effortless neat note-taking, exam prep, and desk organization.",
         "category": "Stationery",
         "image_file": "stationery.jpg",
     },
     {
         "name": "Green Soul Ergonomic Mesh Office Chair",
         "original_price": 6999.0,
-        "description": "Breathable high-back mesh with adjustable lumbar support, tilt lock, and 360-degree heavy-duty nylon wheels.",
+        "description": "Work comfortably for hours with breathable Korean mesh back support, adjustable lumbar cushion, height-adjustable padded armrests, 135-degree tilt-lock recline mechanism, Class-4 heavy-duty hydraulic gas lift, and smooth 360-degree silent nylon caster wheels.",
         "category": "Chair",
         "image_file": "chair.jpg",
     },
@@ -304,10 +379,15 @@ SAMPLE_PRODUCTS = [
 
 
 def sync_static_images() -> None:
-    """Ensure backend/static/images contains each primary .jpg plus 4 distinct variant photos."""
+    """Ensure backend/static/images contains each primary .jpg plus 9 newly designed variant photos (10 per item)."""
     os.makedirs(STATIC_IMAGES_DIR, exist_ok=True)
     meta_by_file = {
-        item["image_file"]: (item["category"], item["name"]) for item in _RAW_PRODUCTS
+        item["image_file"]: (
+            item["category"],
+            item["name"],
+            item["original_price"],
+        )
+        for item in _RAW_PRODUCTS
     }
 
     for filename, source_path in PRODUCT_IMAGE_FILES.items():
@@ -318,12 +398,14 @@ def sync_static_images() -> None:
         if os.path.exists(dest_path):
             with open(dest_path, "rb") as img_f:
                 b64_data = base64.b64encode(img_f.read()).decode("ascii")
-            category, title = meta_by_file.get(filename, ("Product", filename))
-            _write_variant_svgs(filename, b64_data, category, title)
+            category, title, price = meta_by_file.get(
+                filename, ("Product", filename, 0.0)
+            )
+            _write_variant_svgs(filename, b64_data, category, title, price)
 
 
 def seed_products(db: Session) -> None:
-    """Sync products with 10% discount, 5-photo galleries, and ₹89/₹80 Mobile Cover."""
+    """Sync products with 10-photo galleries, rich descriptions, and original prices."""
     existing_by_name = {p.name: p for p in db.query(Product).all()}
     desired_names = {item["name"] for item in SAMPLE_PRODUCTS}
 

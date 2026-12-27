@@ -24,7 +24,7 @@ export default function WelcomePage() {
             {/* Animated Brand & Welcome Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-indigo-700 shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-fuchsia-600" />
-              Welcome to PopCart Pulse
+              Welcome to ShopKart
             </div>
 
             {/* Stylish Brand Icon */}
@@ -42,7 +42,7 @@ export default function WelcomePage() {
 
             <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
               Step into{" "}
-              <span className="font-bold text-slate-800">PopCart Pulse</span> —
+              <span className="font-bold text-slate-800">ShopKart</span> —
               your modern destination for electronics, fashion, sports gear, and
               everyday essentials. Sign in or create a buyer account to start
               shopping.
@@ -100,10 +100,10 @@ export default function WelcomePage() {
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h3 className="mt-3 text-sm font-bold text-slate-900">
-                Secure Checkout
+                Cash on Delivery
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Cash on Delivery above ₹250 and Debit Card payment options.
+                Cash on Delivery available on all items &amp; Debit Card payment.
               </p>
             </div>
           </div>

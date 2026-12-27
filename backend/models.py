@@ -18,6 +18,7 @@ class User(Base):
     password_hash = Column(String(256), nullable=False)
     phone_number = Column(String(20), nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
 
     cart_items = relationship(
         "CartItem", back_populates="user", cascade="all, delete-orphan"

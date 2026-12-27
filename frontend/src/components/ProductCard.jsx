@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Check,
   ChevronLeft,
@@ -8,9 +9,11 @@ import {
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatINR, getFallbackImage } from "../utils/format";
+import Photo360Viewer from "./Photo360Viewer";
 
-export default function ProductCard({ product, onQuickView }) {
+export default function ProductCard({ product }) {
   const { items, addToCart } = useCart();
+  const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
@@ -21,10 +24,13 @@ export default function ProductCard({ product, onQuickView }) {
       : [product.image_url];
 
   const currentPhoto = gallery[activePhoto] || product.image_url;
-  const discount = product.discount_percent || 10;
 
   const cartItem = items.find((item) => item.product_id === product.id);
   const inCartQty = cartItem?.quantity || 0;
+
+  const openDetails = () => {
+    navigate(`/product/${product.id}`, { state: { product } });
+  };
 
   const handlePrev = (e) => {
     e.stopPropagation();
@@ -36,7 +42,8 @@ export default function ProductCard({ product, onQuickView }) {
     setActivePhoto((prev) => (prev + 1) % gallery.length);
   };
 
-  const handleAdd = async () => {
+  const handleAdd = async (e) => {
+    e.stopPropagation();
     setAdding(true);
     try {
       await addToCart(product, 1);
@@ -49,42 +56,30 @@ export default function ProductCard({ product, onQuickView }) {
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-      {/* Main Product Image with 5-Photo Switcher */}
-      <div
-        onClick={() => onQuickView?.(product, activePhoto)}
-        className="relative aspect-[4/3] w-full cursor-pointer overflow-hidden bg-slate-100"
-        title="Click to inspect all 5 photos"
-      >
-        <img
+      {/* Main Product Image with 10-Photo Switcher + 360° */}
+      <div className="relative">
+        <Photo360Viewer
           src={currentPhoto}
-          alt={`${product.name} - view ${activePhoto + 1}`}
-          loading="lazy"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = getFallbackImage(product.category, product.name);
-          }}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          alt={product.name}
+          category={product.category}
+          onClickImage={openDetails}
+          onExpand={openDetails}
         />
 
-        {/* Category & Discount Badges */}
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
+        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
           {product.category}
         </span>
 
-        <span className="absolute right-3 top-3 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
-          {discount}% OFF
-        </span>
-
-        {inCartQty > 0 && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-            {inCartQty} in cart
-          </span>
-        )}
-
-        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
+        <span className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur">
           <Images className="h-3 w-3" />
           {activePhoto + 1}/{gallery.length}
         </span>
+
+        {inCartQty > 0 && (
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            {inCartQty} in cart
+          </span>
+        )}
 
         {gallery.length > 1 && (
           <>
@@ -108,16 +103,16 @@ export default function ProductCard({ product, onQuickView }) {
         )}
       </div>
 
-      {/* 5-Photo Thumbnail Strip */}
+      {/* 10-Photo Thumbnail Grid (5 x 2) */}
       {gallery.length > 1 && (
-        <div className="grid grid-cols-5 gap-1.5 border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+        <div className="grid grid-cols-5 gap-1 border-b border-slate-100 bg-slate-50/70 px-2.5 py-2">
           {gallery.map((photoUrl, idx) => (
             <button
               key={photoUrl}
               type="button"
               onClick={() => setActivePhoto(idx)}
               aria-label={`View photo ${idx + 1}`}
-              className={`aspect-[4/3] overflow-hidden rounded-lg border-2 transition ${
+              className={`aspect-[4/3] overflow-hidden rounded-md border-2 transition ${
                 activePhoto === idx
                   ? "border-indigo-600 ring-1 ring-indigo-600/30"
                   : "border-transparent opacity-70 hover:opacity-100"
@@ -125,7 +120,7 @@ export default function ProductCard({ product, onQuickView }) {
             >
               <img
                 src={photoUrl}
-                alt={`${product.name} thumbnail ${idx + 1}`}
+                alt={`${product.name} ${idx + 1}`}
                 loading="lazy"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
@@ -141,9 +136,12 @@ export default function ProductCard({ product, onQuickView }) {
         </div>
       )}
 
-      {/* Product Details */}
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-2 text-base font-semibold text-slate-900">
+      {/* Clickable Product Info Body */}
+      <div
+        onClick={openDetails}
+        className="flex flex-1 cursor-pointer flex-col p-4"
+      >
+        <h3 className="line-clamp-2 text-base font-semibold text-slate-900 transition group-hover:text-indigo-700">
           {product.name}
         </h3>
         <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-slate-500">
@@ -156,7 +154,7 @@ export default function ProductCard({ product, onQuickView }) {
               {formatINR(product.price)}
             </p>
             <p className="text-[11px] font-medium text-emerald-600">
-              {discount}% OFF on Cart Total
+              Cash on Delivery Available
             </p>
           </div>
 

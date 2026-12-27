@@ -57,6 +57,8 @@ class UserOut(BaseModel):
     full_name: str
     email: str
     phone_number: str
+    created_at: Optional[datetime] = None
+    last_login_at: Optional[datetime] = None
 
 
 class AuthResponse(BaseModel):

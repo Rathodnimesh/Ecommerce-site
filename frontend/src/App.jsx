@@ -9,7 +9,9 @@ import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import OrdersPage from "./pages/OrdersPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
 import RegisterPage from "./pages/RegisterPage";
+import UsersDataPage from "./pages/UsersDataPage";
 import WelcomePage from "./pages/WelcomePage";
 
 function EntryRoute() {
@@ -38,6 +40,22 @@ export default function App() {
                 <Route path="/" element={<EntryRoute />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route
+                  path="/product/:id"
+                  element={
+                    <ProtectedRoute>
+                      <ProductDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <UsersDataPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/cart"
                   element={
@@ -74,7 +92,7 @@ export default function App() {
               </Routes>
             </main>
             <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-              PopCart Pulse Online Shopping • Built with React, Tailwind CSS, FastAPI & SQLite
+              ShopKart Online Shopping • Built with React, Tailwind CSS, FastAPI & SQLite
             </footer>
           </div>
         </CartProvider>
