@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
-import { Search, Sparkles, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ShoppingCart,
+  Sparkles,
+  Truck,
+  X,
+} from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import ProductCard from "../components/ProductCard";
+import { useCart } from "../context/CartContext";
+import { formatINR, getFallbackImage } from "../utils/format";
 
 const DEFAULT_CATEGORIES = [
   "Mobile",
@@ -19,6 +29,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 export default function HomePage() {
+  const { addToCart } = useCart();
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,6 +37,8 @@ export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [modalProduct, setModalProduct] = useState(null);
+  const [modalPhotoIdx, setModalPhotoIdx] = useState(0);
 
   useEffect(() => {
     api
@@ -92,7 +105,7 @@ export default function HomePage() {
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-100 backdrop-blur">
             <Sparkles className="h-3.5 w-3.5" />
-            Fast Delivery • Cash on Delivery above ₹250
+            Flat 10% OFF All Items • Fast Delivery ₹199 • COD above ₹250
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
             Everything you need, delivered to your doorstep.
@@ -218,11 +231,164 @@ export default function HomePage() {
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={(item, photoIndex = 0) => {
+                  setModalProduct(item);
+                  setModalPhotoIdx(photoIndex);
+                }}
+              />
             ))}
           </div>
         )}
       </section>
+
+      {/* 5-Photo Product Gallery Modal */}
+      {modalProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
+          onClick={() => setModalProduct(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setModalProduct(null)}
+              className="absolute right-4 top-4 rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {(() => {
+              const gallery =
+                Array.isArray(modalProduct.gallery_images) &&
+                modalProduct.gallery_images.length > 0
+                  ? modalProduct.gallery_images
+                  : [modalProduct.image_url];
+              const activeSrc = gallery[modalPhotoIdx] || modalProduct.image_url;
+              const discount = modalProduct.discount_percent || 10;
+
+              return (
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <div>
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
+                      <img
+                        src={activeSrc}
+                        alt={modalProduct.name}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getFallbackImage(
+                            modalProduct.category,
+                            modalProduct.name
+                          );
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                      {gallery.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setModalPhotoIdx(
+                                (prev) =>
+                                  (prev - 1 + gallery.length) % gallery.length
+                              )
+                            }
+                            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-slate-800 shadow"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setModalPhotoIdx(
+                                (prev) => (prev + 1) % gallery.length
+                              )
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-slate-800 shadow"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-5 gap-2">
+                      {gallery.map((src, idx) => (
+                        <button
+                          key={src}
+                          type="button"
+                          onClick={() => setModalPhotoIdx(idx)}
+                          className={`aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
+                            modalPhotoIdx === idx
+                              ? "border-indigo-600 ring-2 ring-indigo-500/25"
+                              : "border-slate-200 opacity-75 hover:opacity-100"
+                          }`}
+                        >
+                          <img
+                            src={src}
+                            alt={`View ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                        {modalProduct.category}
+                      </span>
+                      <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white">
+                        {discount}% OFF
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 text-xl font-bold text-slate-900">
+                      {modalProduct.name}
+                    </h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">
+                      {modalProduct.description}
+                    </p>
+
+                    <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="text-2xl font-extrabold text-slate-900">
+                          {formatINR(modalProduct.price)}
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-600">
+                          {discount}% OFF applied on Cart Total
+                        </span>
+                      </div>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-indigo-700">
+                        <Truck className="h-3.5 w-3.5" />
+                        Fast Delivery available at ₹199 (1–2 Days)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await addToCart(modalProduct, 1);
+                        setModalProduct(null);
+                      }}
+                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+                    >
+                      <ShoppingCart className="h-4 w-4" />
+                      Add to Cart
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

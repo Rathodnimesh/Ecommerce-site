@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   Banknote,
@@ -8,6 +8,7 @@ import {
   Lock,
   MapPin,
   ShieldCheck,
+  Truck,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -16,9 +17,22 @@ import { formatINR } from "../utils/format";
 
 export default function CheckoutPage() {
   const { user } = useAuth();
-  const { items, totalAmount, cartLoading, clearCartState } = useCart();
+  const {
+    items,
+    itemsSubtotal,
+    discountAmount,
+    totalAmount,
+    cartLoading,
+    clearCartState,
+  } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
 
+  const [deliveryType, setDeliveryType] = useState(
+    location.state?.deliveryType || "Fast Delivery"
+  );
+  const deliveryCharge = deliveryType === "Fast Delivery" ? 199 : 0;
+  const finalTotal = totalAmount + deliveryCharge;
   const isCodAllowed = totalAmount > 250;
 
   const [address, setAddress] = useState({
@@ -141,6 +155,7 @@ export default function CheckoutPage() {
           state: address.state.trim(),
           pincode: address.pincode.replace(/\D/g, ""),
         },
+        delivery_type: deliveryType,
         payment_method: paymentMethod,
         card_details:
           paymentMethod === "Debit Card"
@@ -341,6 +356,76 @@ export default function CheckoutPage() {
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
+            </div>
+          </section>
+
+          {/* Delivery Speed Selection */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+              <Truck className="h-5 w-5 text-indigo-600" />
+              <h2 className="text-lg font-bold text-slate-900">
+                Delivery Speed
+              </h2>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start justify-between rounded-2xl border p-4 transition ${
+                  deliveryType === "Fast Delivery"
+                    ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/15"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="radio"
+                    name="delivery_type"
+                    checked={deliveryType === "Fast Delivery"}
+                    onChange={() => setDeliveryType("Fast Delivery")}
+                    className="mt-1 h-4 w-4 text-indigo-600"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Fast Delivery
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Express 1–2 days priority shipping
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                  ₹199
+                </span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start justify-between rounded-2xl border p-4 transition ${
+                  deliveryType === "Standard Delivery"
+                    ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/15"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="radio"
+                    name="delivery_type"
+                    checked={deliveryType === "Standard Delivery"}
+                    onChange={() => setDeliveryType("Standard Delivery")}
+                    className="mt-1 h-4 w-4 text-indigo-600"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Standard Delivery
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Regular 4–6 days shipping
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  FREE
+                </span>
+              </label>
             </div>
           </section>
 
@@ -555,12 +640,28 @@ export default function CheckoutPage() {
 
           <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
             <div className="flex justify-between text-slate-600">
-              <span>Subtotal</span>
+              <span>Items Subtotal</span>
+              <span>{formatINR(itemsSubtotal)}</span>
+            </div>
+            <div className="flex justify-between font-medium text-emerald-600">
+              <span>Discount (10% OFF)</span>
+              <span>- {formatINR(discountAmount)}</span>
+            </div>
+            <div className="flex justify-between font-medium text-slate-700">
+              <span>Subtotal after 10% OFF</span>
               <span>{formatINR(totalAmount)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
-              <span>Delivery</span>
-              <span className="font-medium text-emerald-600">FREE</span>
+              <span>{deliveryType}</span>
+              <span
+                className={
+                  deliveryCharge > 0
+                    ? "font-semibold text-slate-900"
+                    : "font-medium text-emerald-600"
+                }
+              >
+                {deliveryCharge > 0 ? formatINR(deliveryCharge) : "FREE"}
+              </span>
             </div>
           </div>
 
@@ -569,7 +670,7 @@ export default function CheckoutPage() {
               Total Payable
             </span>
             <span className="text-xl font-extrabold text-indigo-700">
-              {formatINR(totalAmount)}
+              {formatINR(finalTotal)}
             </span>
           </div>
 

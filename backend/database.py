@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +18,48 @@ engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
+
+
+def ensure_schema_columns() -> None:
+    """Safely add newly introduced columns if an existing database already exists."""
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+
+    alter_statements = []
+    if "products" in table_names:
+        prod_cols = {col["name"] for col in inspector.get_columns("products")}
+        if "original_price" not in prod_cols:
+            alter_statements.append(
+                "ALTER TABLE products ADD COLUMN original_price FLOAT"
+            )
+        if "discount_percent" not in prod_cols:
+            alter_statements.append(
+                "ALTER TABLE products ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 10"
+            )
+        if "gallery_images" not in prod_cols:
+            alter_statements.append(
+                "ALTER TABLE products ADD COLUMN gallery_images TEXT NOT NULL DEFAULT '[]'"
+            )
+
+    if "orders" in table_names:
+        order_cols = {col["name"] for col in inspector.get_columns("orders")}
+        if "delivery_type" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN delivery_type VARCHAR(40) NOT NULL DEFAULT 'Fast Delivery'"
+            )
+        if "delivery_charge" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN delivery_charge FLOAT NOT NULL DEFAULT 199.0"
+            )
+        if "discount_amount" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN discount_amount FLOAT NOT NULL DEFAULT 0.0"
+            )
+
+    if alter_statements:
+        with engine.begin() as conn:
+            for stmt in alter_statements:
+                conn.execute(text(stmt))
 
 
 def get_db():

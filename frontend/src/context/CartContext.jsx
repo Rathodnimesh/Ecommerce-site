@@ -20,16 +20,21 @@ function writeGuestCart(items) {
 
 function computeTotals(items) {
   let totalItems = 0;
-  let totalAmount = 0;
+  let itemsSubtotal = 0;
   for (const item of items) {
     const price = Number(item.product?.price || 0);
     const qty = Number(item.quantity || 0);
     totalItems += qty;
-    totalAmount += price * qty;
+    itemsSubtotal += price * qty;
   }
+  const roundedSubtotal = Math.round(itemsSubtotal * 100) / 100;
+  const discountAmount = Math.round(roundedSubtotal * 0.1 * 100) / 100;
+  const totalAmount = Math.round((roundedSubtotal - discountAmount) * 100) / 100;
   return {
     totalItems,
-    totalAmount: Math.round(totalAmount * 100) / 100,
+    itemsSubtotal: roundedSubtotal,
+    discountAmount,
+    totalAmount,
   };
 }
 
@@ -37,29 +42,47 @@ export function CartProvider({ children }) {
   const { isAuthenticated, token } = useAuth();
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
+  const [itemsSubtotal, setItemsSubtotal] = useState(0);
+  const [discountAmount, setDiscountAmount] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
   const [cartLoading, setCartLoading] = useState(false);
 
   const applyServerCart = (cartData) => {
     setItems(cartData.items || []);
     setTotalItems(cartData.total_items || 0);
+    setItemsSubtotal(cartData.items_subtotal || 0);
+    setDiscountAmount(cartData.discount_amount || 0);
     setTotalAmount(cartData.total_amount || 0);
   };
 
   const applyGuestCart = (guestItems) => {
     writeGuestCart(guestItems);
-    const { totalItems: count, totalAmount: sum } = computeTotals(guestItems);
+    const {
+      totalItems: count,
+      itemsSubtotal: sub,
+      discountAmount: disc,
+      totalAmount: sum,
+    } = computeTotals(guestItems);
     setItems(guestItems);
     setTotalItems(count);
+    setItemsSubtotal(sub);
+    setDiscountAmount(disc);
     setTotalAmount(sum);
   };
 
   const refreshCart = useCallback(async () => {
     if (!isAuthenticated || !token) {
       const guest = readGuestCart();
-      const { totalItems: count, totalAmount: sum } = computeTotals(guest);
+      const {
+        totalItems: count,
+        itemsSubtotal: sub,
+        discountAmount: disc,
+        totalAmount: sum,
+      } = computeTotals(guest);
       setItems(guest);
       setTotalItems(count);
+      setItemsSubtotal(sub);
+      setDiscountAmount(disc);
       setTotalAmount(sum);
       return;
     }
@@ -170,6 +193,8 @@ export function CartProvider({ children }) {
     localStorage.removeItem(GUEST_CART_KEY);
     setItems([]);
     setTotalItems(0);
+    setItemsSubtotal(0);
+    setDiscountAmount(0);
     setTotalAmount(0);
   };
 
@@ -178,6 +203,8 @@ export function CartProvider({ children }) {
       value={{
         items,
         totalItems,
+        itemsSubtotal,
+        discountAmount,
         totalAmount,
         cartLoading,
         addToCart,

@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime
 from typing import List, Literal, Optional
@@ -71,9 +72,25 @@ class ProductOut(BaseModel):
     id: int
     name: str
     price: float
+    original_price: Optional[float] = None
+    discount_percent: int = 10
     description: str
     category: str
     image_url: str
+    gallery_images: List[str] = Field(default_factory=list)
+
+    @field_validator("gallery_images", mode="before")
+    @classmethod
+    def parse_gallery(cls, v):
+        if isinstance(v, list):
+            return v
+        if isinstance(v, str):
+            try:
+                parsed = json.loads(v)
+                return parsed if isinstance(parsed, list) else []
+            except json.JSONDecodeError:
+                return []
+        return []
 
 
 # --- Cart Schemas ---
@@ -101,6 +118,8 @@ class CartItemOut(BaseModel):
 class CartResponse(BaseModel):
     items: List[CartItemOut]
     total_items: int
+    items_subtotal: float = 0.0
+    discount_amount: float = 0.0
     total_amount: float
 
 
@@ -163,6 +182,7 @@ class DebitCardDetailsIn(BaseModel):
 
 class OrderCreate(BaseModel):
     delivery_address: DeliveryAddressIn
+    delivery_type: Literal["Fast Delivery", "Standard Delivery"] = "Fast Delivery"
     payment_method: Literal["COD", "Debit Card"]
     card_details: Optional[DebitCardDetailsIn] = None
 
@@ -184,6 +204,9 @@ class OrderOut(BaseModel):
     id: int
     user_id: int
     total_amount: float
+    discount_amount: float = 0.0
+    delivery_type: str = "Fast Delivery"
+    delivery_charge: float = 0.0
     payment_method: str
     payment_summary: str
     status: str

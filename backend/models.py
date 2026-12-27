@@ -33,9 +33,12 @@ class Product(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(160), nullable=False, index=True)
     price = Column(Float, nullable=False)
+    original_price = Column(Float, nullable=True)
+    discount_percent = Column(Integer, nullable=False, default=10)
     description = Column(Text, nullable=False)
     category = Column(String(60), nullable=False, index=True)
     image_url = Column(String(500), nullable=False)
+    gallery_images = Column(Text, nullable=False, default="[]")
 
 
 class CartItem(Base):
@@ -58,6 +61,9 @@ class Order(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     total_amount = Column(Float, nullable=False)
+    discount_amount = Column(Float, nullable=False, default=0.0)
+    delivery_type = Column(String(40), nullable=False, default="Fast Delivery")
+    delivery_charge = Column(Float, nullable=False, default=199.0)
     payment_method = Column(String(40), nullable=False)
     payment_summary = Column(String(120), nullable=False)
     status = Column(String(40), nullable=False, default="Confirmed")

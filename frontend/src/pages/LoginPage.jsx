@@ -9,6 +9,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
+  const registeredMessage = location.state?.registeredMessage || "";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,18 +33,28 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-500/10">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">
+          <p className="mt-4 inline-block rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
+            Welcome, User!
+          </p>
+          <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
             Buyer Login
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Sign in to manage your cart and place orders on ShopKart.
+            Sign in to manage your cart and place orders on{" "}
+            <span className="font-semibold text-indigo-600">PopCart Pulse</span>.
           </p>
         </div>
+
+        {registeredMessage && (
+          <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+            {registeredMessage}
+          </div>
+        )}
 
         {error && (
           <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -97,14 +108,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60"
           >
             {submitting ? "Signing in..." : "Login"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          New to ShopKart?{" "}
+          New to PopCart Pulse?{" "}
           <Link
             to="/register"
             state={{ from: location.state?.from }}

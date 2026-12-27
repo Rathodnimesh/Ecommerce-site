@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,6 +7,7 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
+  Truck,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -16,19 +18,26 @@ export default function CartPage() {
   const {
     items,
     totalItems,
+    itemsSubtotal,
+    discountAmount,
     totalAmount,
     cartLoading,
     updateQuantity,
     removeFromCart,
   } = useCart();
   const navigate = useNavigate();
+  const [deliveryType, setDeliveryType] = useState("Fast Delivery");
+  const deliveryCharge = deliveryType === "Fast Delivery" ? 199 : 0;
+  const payableTotal = totalAmount + deliveryCharge;
 
   const handleCheckout = () => {
     if (!isAuthenticated) {
-      navigate("/login", { state: { from: { pathname: "/checkout" } } });
+      navigate("/login", {
+        state: { from: { pathname: "/checkout" }, deliveryType },
+      });
       return;
     }
-    navigate("/checkout");
+    navigate("/checkout", { state: { deliveryType } });
   };
 
   if (cartLoading) {
@@ -169,12 +178,49 @@ export default function CartPage() {
 
             <div className="mt-4 space-y-2.5 border-b border-slate-100 pb-4 text-sm">
               <div className="flex justify-between text-slate-600">
-                <span>Items ({totalItems})</span>
+                <span>Items Subtotal ({totalItems})</span>
+                <span>{formatINR(itemsSubtotal)}</span>
+              </div>
+              <div className="flex justify-between font-medium text-emerald-600">
+                <span>Discount (10% OFF)</span>
+                <span>- {formatINR(discountAmount)}</span>
+              </div>
+              <div className="flex justify-between text-slate-700 font-medium">
+                <span>Subtotal after 10% OFF</span>
                 <span>{formatINR(totalAmount)}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Delivery Charges</span>
-                <span className="font-medium text-emerald-600">FREE</span>
+
+              <div className="space-y-2 pt-1">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <Truck className="h-3.5 w-3.5 text-indigo-600" />
+                  Delivery Option
+                </p>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-2 font-medium text-slate-800">
+                    <input
+                      type="radio"
+                      name="cart_delivery"
+                      checked={deliveryType === "Fast Delivery"}
+                      onChange={() => setDeliveryType("Fast Delivery")}
+                      className="text-indigo-600"
+                    />
+                    Fast Delivery (1–2 Days)
+                  </span>
+                  <span className="font-bold text-indigo-700">₹199</span>
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-2 font-medium text-slate-800">
+                    <input
+                      type="radio"
+                      name="cart_delivery"
+                      checked={deliveryType === "Standard Delivery"}
+                      onChange={() => setDeliveryType("Standard Delivery")}
+                      className="text-indigo-600"
+                    />
+                    Standard Delivery
+                  </span>
+                  <span className="font-bold text-emerald-600">FREE</span>
+                </label>
               </div>
             </div>
 
@@ -183,7 +229,7 @@ export default function CartPage() {
                 Total Amount
               </span>
               <span className="text-xl font-extrabold text-indigo-700">
-                {formatINR(totalAmount)}
+                {formatINR(payableTotal)}
               </span>
             </div>
 

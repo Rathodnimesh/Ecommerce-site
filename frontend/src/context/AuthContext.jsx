@@ -65,7 +65,6 @@ export function AuthProvider({ children }) {
       password,
       phone_number,
     });
-    persistSession(res.data.access_token, res.data.user);
     return res.data.user;
   };
 

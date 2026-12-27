@@ -9,7 +9,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from auth import create_access_token, get_current_user, hash_password, verify_password
-from database import Base, SessionLocal, engine, get_db
+from database import Base, SessionLocal, engine, ensure_schema_columns, get_db
 from models import CartItem, Order, OrderItem, Product, User
 from schemas import (
     AuthResponse,
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     """Sync static product images, create database tables, and seed products on startup."""
     sync_static_images()
     Base.metadata.create_all(bind=engine)
+    ensure_schema_columns()
     db = SessionLocal()
     try:
         seed_products(db)
@@ -42,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ShopKart Online Shopping API",
+    title="PopCart Pulse Online Shopping API",
     description="Beginner-friendly e-commerce backend with FastAPI & SQLite",
     version="1.0.0",
     lifespan=lifespan,
@@ -62,7 +63,7 @@ frontend_urls = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_urls,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://[a-zA-Z0-9-]+\.vercel\.app$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://[a-zA-Z0-9-]+\.(vercel\.app|onrender\.com)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -80,14 +81,14 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
     )
 
     items_out: List[CartItemOut] = []
-    total_amount = 0.0
+    items_subtotal = 0.0
     total_items = 0
 
     for row in cart_rows:
         if not row.product:
             continue
         subtotal = round(row.product.price * row.quantity, 2)
-        total_amount += subtotal
+        items_subtotal += subtotal
         total_items += row.quantity
         items_out.append(
             CartItemOut(
@@ -99,16 +100,22 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
             )
         )
 
+    items_subtotal = round(items_subtotal, 2)
+    discount_amount = round(items_subtotal * 0.10, 2)
+    total_amount = round(items_subtotal - discount_amount, 2)
+
     return CartResponse(
         items=items_out,
         total_items=total_items,
-        total_amount=round(total_amount, 2),
+        items_subtotal=items_subtotal,
+        discount_amount=discount_amount,
+        total_amount=total_amount,
     )
 
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "message": "ShopKart API is running"}
+    return {"status": "ok", "message": "PopCart Pulse API is running"}
 
 
 # ===========================
@@ -366,13 +373,17 @@ def place_order(
             detail="Your cart is empty. Add items before placing an order.",
         )
 
-    total_amount = round(
+    items_subtotal = round(
         sum(item.product.price * item.quantity for item in valid_items), 2
     )
+    discount_amount = round(items_subtotal * 0.10, 2)
+    discounted_subtotal = round(items_subtotal - discount_amount, 2)
+    delivery_charge = 199.0 if payload.delivery_type == "Fast Delivery" else 0.0
+    total_amount = round(discounted_subtotal + delivery_charge, 2)
 
-    # Strict COD rule: only allowed if total_amount > 250
+    # Strict COD rule: only allowed if discounted items subtotal > 250
     if payload.payment_method == "COD":
-        if total_amount <= 250:
+        if discounted_subtotal <= 250:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Cash on Delivery is only available for orders above ₹250.",
@@ -391,6 +402,9 @@ def place_order(
     order = Order(
         user_id=current_user.id,
         total_amount=total_amount,
+        discount_amount=discount_amount,
+        delivery_type=payload.delivery_type,
+        delivery_charge=delivery_charge,
         payment_method=payload.payment_method,
         payment_summary=payment_summary,
         status="Confirmed",

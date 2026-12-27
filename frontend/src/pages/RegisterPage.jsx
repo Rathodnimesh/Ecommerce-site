@@ -45,7 +45,14 @@ export default function RegisterPage() {
         password: form.password,
         phone_number: phoneDigits,
       });
-      navigate(redirectTo, { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: {
+          from: location.state?.from,
+          registeredMessage:
+            "Account created successfully! Please log in with your email and password.",
+        },
+      });
     } catch (err) {
       setError(extractErrorMessage(err, "Registration failed. Please try again."));
     } finally {
@@ -55,16 +62,21 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-500/10">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">
+          <p className="mt-4 inline-block rounded-full bg-fuchsia-50 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-fuchsia-700">
+            Welcome, User!
+          </p>
+          <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
             Create Buyer Account
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Register once to shop across all categories and track your orders.
+            Join{" "}
+            <span className="font-semibold text-indigo-600">PopCart Pulse</span>{" "}
+            to shop across all categories and track your orders.
           </p>
         </div>
 
@@ -167,9 +179,9 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60"
           >
-            {submitting ? "Creating account..." : "Register"}
+            {submitting ? "Creating account..." : "Create Account / Register"}
           </button>
         </form>
 

@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
@@ -10,6 +10,21 @@ import LoginPage from "./pages/LoginPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import OrdersPage from "./pages/OrdersPage";
 import RegisterPage from "./pages/RegisterPage";
+import WelcomePage from "./pages/WelcomePage";
+
+function EntryRoute() {
+  const { isAuthenticated, authLoading } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  return isAuthenticated ? <HomePage /> : <WelcomePage />;
+}
 
 export default function App() {
   return (
@@ -20,10 +35,17 @@ export default function App() {
             <Navbar />
             <main className="flex-1">
               <Routes>
-                <Route path="/" element={<HomePage />} />
+                <Route path="/" element={<EntryRoute />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/cart" element={<CartPage />} />
+                <Route
+                  path="/cart"
+                  element={
+                    <ProtectedRoute>
+                      <CartPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/checkout"
                   element={
@@ -52,7 +74,7 @@ export default function App() {
               </Routes>
             </main>
             <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-              ShopKart Online Shopping • Built with React, Tailwind CSS, FastAPI & SQLite
+              PopCart Pulse Online Shopping • Built with React, Tailwind CSS, FastAPI & SQLite
             </footer>
           </div>
         </CartProvider>

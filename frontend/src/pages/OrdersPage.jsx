@@ -106,6 +106,24 @@ export default function OrdersPage() {
                       {order.payment_summary}
                     </p>
                   </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Delivery</p>
+                    <p className="font-medium text-slate-800">
+                      {order.delivery_type || "Fast Delivery"} (
+                      {order.delivery_charge > 0
+                        ? formatINR(order.delivery_charge)
+                        : "FREE"}
+                      )
+                    </p>
+                  </div>
+                  {order.discount_amount > 0 && (
+                    <div>
+                      <p className="text-xs text-slate-500">Discount (10% OFF)</p>
+                      <p className="font-semibold text-emerald-600">
+                        -{formatINR(order.discount_amount)}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">

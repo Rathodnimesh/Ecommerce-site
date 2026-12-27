@@ -67,7 +67,7 @@ export default function OrderSuccessPage() {
             Order Placed Successfully!
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Thank you for shopping with ShopKart. Your order{" "}
+            Thank you for shopping with PopCart Pulse. Your order{" "}
             <span className="font-semibold text-slate-900">#{order.id}</span> has
             been confirmed.
           </p>
@@ -102,6 +102,18 @@ export default function OrderSuccessPage() {
               {order.payment_method}
             </p>
             <p className="text-xs text-slate-600">{order.payment_summary}</p>
+            <p className="mt-1 text-xs text-slate-600">
+              Delivery: {order.delivery_type || "Fast Delivery"} (
+              {order.delivery_charge > 0
+                ? formatINR(order.delivery_charge)
+                : "FREE"}
+              )
+            </p>
+            {order.discount_amount > 0 && (
+              <p className="mt-1 text-xs font-semibold text-emerald-600">
+                10% Discount Saved: -{formatINR(order.discount_amount)}
+              </p>
+            )}
             <p className="mt-2 text-lg font-extrabold text-indigo-700">
               Total: {formatINR(order.total_amount)}
             </p>
