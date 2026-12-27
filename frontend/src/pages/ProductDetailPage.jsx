@@ -4,8 +4,6 @@ import {
   ArrowLeft,
   Banknote,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Minus,
   Plus,
   RefreshCw,
@@ -17,7 +15,7 @@ import {
 import api, { extractErrorMessage } from "../api/client";
 import Photo360Viewer from "../components/Photo360Viewer";
 import { useCart } from "../context/CartContext";
-import { formatINR, getFallbackImage } from "../utils/format";
+import { formatINR } from "../utils/format";
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -28,7 +26,6 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState(location.state?.product || null);
   const [loading, setLoading] = useState(!location.state?.product);
   const [error, setError] = useState("");
-  const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
@@ -84,12 +81,6 @@ export default function ProductDetailPage() {
     );
   }
 
-  const gallery =
-    Array.isArray(product.gallery_images) && product.gallery_images.length > 0
-      ? product.gallery_images
-      : [product.image_url];
-  const currentPhoto = gallery[activePhoto] || product.image_url;
-
   const handleAdd = async () => {
     setAdding(true);
     try {
@@ -122,80 +113,20 @@ export default function ProductDetailPage() {
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-2 lg:p-8">
-        {/* Left: 10-Photo Gallery + 360° Interactive Viewer */}
+        {/* Left: Single Unique 360° Interactive Photo */}
         <div>
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200">
+          <div className="overflow-hidden rounded-2xl border border-slate-200">
             <Photo360Viewer
-              src={currentPhoto}
-              alt={`${product.name} - photo ${activePhoto + 1}`}
+              src={product.image_url}
+              alt={product.name}
               category={product.category}
+              autoSpinDefault={true}
             />
-
-            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-slate-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-              Photo {activePhoto + 1} of {gallery.length}
-            </span>
-
-            {gallery.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActivePhoto(
-                      (prev) => (prev - 1 + gallery.length) % gallery.length
-                    )
-                  }
-                  aria-label="Previous photo"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-slate-800 shadow-md hover:bg-white"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActivePhoto((prev) => (prev + 1) % gallery.length)
-                  }
-                  aria-label="Next photo"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-slate-800 shadow-md hover:bg-white"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </>
-            )}
           </div>
-
-          <p className="mt-2 text-center text-xs text-slate-500">
-            Drag left/right on the photo for 360° view, or click any of the{" "}
-            {gallery.length} photos below
+          <p className="mt-2.5 text-center text-xs font-medium text-slate-500">
+            Drag left or right on the image for 360° view, or click 360° to
+            pause/spin
           </p>
-
-          {/* 10 Thumbnail Buttons (5 x 2) */}
-          <div className="mt-3 grid grid-cols-5 gap-2">
-            {gallery.map((photoUrl, idx) => (
-              <button
-                key={photoUrl}
-                type="button"
-                onClick={() => setActivePhoto(idx)}
-                className={`aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
-                  activePhoto === idx
-                    ? "border-indigo-600 ring-2 ring-indigo-500/25"
-                    : "border-slate-200 opacity-75 hover:opacity-100"
-                }`}
-              >
-                <img
-                  src={photoUrl}
-                  alt={`${product.name} view ${idx + 1}`}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = getFallbackImage(
-                      product.category,
-                      product.name
-                    );
-                  }}
-                  className="h-full w-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Right: Complete Product Information */}

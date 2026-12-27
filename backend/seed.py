@@ -247,10 +247,7 @@ def image_url_for(filename: str) -> str:
 
 
 def gallery_urls_for(filename: str) -> list[str]:
-    slug = os.path.splitext(filename)[0]
-    return [image_url_for(filename)] + [
-        image_url_for(f"{slug}-{i}.svg") for i in range(2, 11)
-    ]
+    return [image_url_for(filename)]
 
 
 CATEGORIES = [
@@ -379,29 +376,12 @@ SAMPLE_PRODUCTS = [
 
 
 def sync_static_images() -> None:
-    """Ensure backend/static/images contains each primary .jpg plus 9 newly designed variant photos (10 per item)."""
+    """Ensure backend/static/images contains one unique .jpg photo per product."""
     os.makedirs(STATIC_IMAGES_DIR, exist_ok=True)
-    meta_by_file = {
-        item["image_file"]: (
-            item["category"],
-            item["name"],
-            item["original_price"],
-        )
-        for item in _RAW_PRODUCTS
-    }
-
     for filename, source_path in PRODUCT_IMAGE_FILES.items():
         dest_path = os.path.join(STATIC_IMAGES_DIR, filename)
         if not os.path.exists(dest_path) and os.path.exists(source_path):
             shutil.copy2(source_path, dest_path)
-
-        if os.path.exists(dest_path):
-            with open(dest_path, "rb") as img_f:
-                b64_data = base64.b64encode(img_f.read()).decode("ascii")
-            category, title, price = meta_by_file.get(
-                filename, ("Product", filename, 0.0)
-            )
-            _write_variant_svgs(filename, b64_data, category, title, price)
 
 
 def seed_products(db: Session) -> None:
