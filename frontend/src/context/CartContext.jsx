@@ -39,7 +39,7 @@ function computeTotals(items) {
 }
 
 export function CartProvider({ children }) {
-  const { isAuthenticated, token } = useAuth();
+  const { isBuyerAuthenticated } = useAuth();
   const [items, setItems] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [itemsSubtotal, setItemsSubtotal] = useState(0);
@@ -71,7 +71,7 @@ export function CartProvider({ children }) {
   };
 
   const refreshCart = useCallback(async () => {
-    if (!isAuthenticated || !token) {
+    if (!isBuyerAuthenticated) {
       const guest = readGuestCart();
       const {
         totalItems: count,
@@ -109,14 +109,14 @@ export function CartProvider({ children }) {
     } finally {
       setCartLoading(false);
     }
-  }, [isAuthenticated, token]);
+  }, [isBuyerAuthenticated]);
 
   useEffect(() => {
     refreshCart();
   }, [refreshCart]);
 
   const addToCart = async (product, quantity = 1) => {
-    if (!isAuthenticated) {
+    if (!isBuyerAuthenticated) {
       const current = readGuestCart();
       const existingIndex = current.findIndex(
         (item) => item.product_id === product.id
@@ -149,7 +149,7 @@ export function CartProvider({ children }) {
   };
 
   const updateQuantity = async (productId, newQuantity) => {
-    if (!isAuthenticated) {
+    if (!isBuyerAuthenticated) {
       const current = readGuestCart();
       const updated =
         newQuantity <= 0
@@ -177,7 +177,7 @@ export function CartProvider({ children }) {
   };
 
   const removeFromCart = async (productId) => {
-    if (!isAuthenticated) {
+    if (!isBuyerAuthenticated) {
       const updated = readGuestCart().filter(
         (item) => item.product_id !== productId
       );

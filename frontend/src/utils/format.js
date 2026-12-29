@@ -10,12 +10,24 @@ export function formatINR(amount) {
 export function formatDate(isoString) {
   if (!isoString) return "";
   try {
-    return new Date(isoString).toLocaleString("en-IN", {
+    let normalized = String(isoString).trim();
+    // Ensure naive ISO timestamps from SQLite are interpreted as UTC
+    if (
+      normalized.includes("T") &&
+      !normalized.endsWith("Z") &&
+      !/[+-]\d{2}:\d{2}$/.test(normalized)
+    ) {
+      normalized += "Z";
+    }
+    return new Date(normalized).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
       day: "2-digit",
       month: "short",
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
     });
   } catch {
     return isoString;

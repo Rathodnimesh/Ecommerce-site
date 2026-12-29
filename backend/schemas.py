@@ -1,8 +1,14 @@
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def _ensure_utc(v):
+    if isinstance(v, datetime) and v.tzinfo is None:
+        return v.replace(tzinfo=timezone.utc)
+    return v
 
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -61,6 +67,11 @@ class UserOut(BaseModel):
     login_count: int = 0
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
+
+    @field_validator("created_at", "last_login_at", mode="after")
+    @classmethod
+    def ensure_utc_dates(cls, v):
+        return _ensure_utc(v)
 
 
 class AuthResponse(BaseModel):
@@ -237,6 +248,11 @@ class OrderOut(BaseModel):
     created_at: datetime
     items: List[OrderItemOut]
 
+    @field_validator("created_at", mode="after")
+    @classmethod
+    def ensure_order_utc(cls, v):
+        return _ensure_utc(v)
+
 
 # --- Admin Overview Schemas ---
 class LoginLogOut(BaseModel):
@@ -250,6 +266,11 @@ class LoginLogOut(BaseModel):
     ip_address: str
     user_agent: str
     logged_in_at: datetime
+
+    @field_validator("logged_in_at", mode="after")
+    @classmethod
+    def ensure_log_utc(cls, v):
+        return _ensure_utc(v)
 
 
 class AdminCartItemSummary(BaseModel):
@@ -268,6 +289,11 @@ class AdminUserDetailOut(BaseModel):
     login_count: int
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
+
+    @field_validator("created_at", "last_login_at", mode="after")
+    @classmethod
+    def ensure_utc_dates(cls, v):
+        return _ensure_utc(v)
     cart_items: List[AdminCartItemSummary] = Field(default_factory=list)
     orders: List[OrderOut] = Field(default_factory=list)
     total_orders: int = 0

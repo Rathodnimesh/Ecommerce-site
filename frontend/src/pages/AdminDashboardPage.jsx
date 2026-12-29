@@ -22,28 +22,49 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState([]);
   const [activeTab, setActiveTab] = useState("users");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchAdminData = async () => {
-    setLoading(true);
+  const fetchAdminData = async (silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
       const res = await api.get("/api/admin/overview");
       setUsers(res.data.users || []);
       setLoginLogs(res.data.login_logs || []);
       setOrders(res.data.orders || []);
+      setLastSyncedAt(new Date());
     } catch (err) {
-      setError(extractErrorMessage(err, "Unable to load admin records."));
+      if (!silent) {
+        setError(extractErrorMessage(err, "Unable to load admin records."));
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAdminData();
+    fetchAdminData(false);
+
+    // Live auto-sync every 4 seconds + instant sync on tab focus
+    const intervalId = setInterval(() => {
+      fetchAdminData(true);
+    }, 4000);
+
+    const handleFocus = () => fetchAdminData(true);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, []);
+
+  const selectedUser = selectedUserId
+    ? users.find((u) => u.id === selectedUserId) || null
+    : null;
 
   const totalRevenue = orders.reduce(
     (sum, o) => sum + Number(o.total_amount || 0),
@@ -90,14 +111,36 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchAdminData}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh Data
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+            </span>
+            Live Sync
+            {lastSyncedAt && (
+              <span className="text-emerald-600/80">
+                •{" "}
+                {lastSyncedAt.toLocaleTimeString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  hour12: true,
+                })}
+              </span>
+            )}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => fetchAdminData(false)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh Data
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -286,7 +329,7 @@ export default function AdminDashboardPage() {
                       <td className="py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => setSelectedUser(u)}
+                          onClick={() => setSelectedUserId(u.id)}
                           className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -428,7 +471,7 @@ export default function AdminDashboardPage() {
       {selectedUser && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedUser(null)}
+          onClick={() => setSelectedUserId(null)}
         >
           <div
             className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
@@ -436,7 +479,7 @@ export default function AdminDashboardPage() {
           >
             <button
               type="button"
-              onClick={() => setSelectedUser(null)}
+              onClick={() => setSelectedUserId(null)}
               className="absolute right-4 top-4 rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
               aria-label="Close modal"
             >

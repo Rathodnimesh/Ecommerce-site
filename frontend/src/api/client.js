@@ -10,9 +10,24 @@ const api = axios.create({
   },
 });
 
-// Attach JWT token from localStorage to every outgoing request if present
+// Attach the appropriate JWT token (Admin vs Buyer) to outgoing requests
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("shopkart_token");
+  // Allow explicit per-request Authorization header (e.g. during session verification)
+  if (config.headers?.Authorization) {
+    return config;
+  }
+
+  const url = config.url || "";
+  const isAdminRoute =
+    url.startsWith("/api/admin") ||
+    window.location.hash.startsWith("#/admin") ||
+    window.location.pathname.startsWith("/admin");
+
+  const token = isAdminRoute
+    ? localStorage.getItem("shopkart_admin_token") ||
+      localStorage.getItem("shopkart_token")
+    : localStorage.getItem("shopkart_token");
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

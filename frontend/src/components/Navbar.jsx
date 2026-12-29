@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LogOut,
   Menu,
@@ -17,12 +17,15 @@ export default function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalItems } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isOnAdminRoute = location.pathname.startsWith("/admin");
 
   const handleLogout = () => {
     logout();
     setMobileOpen(false);
-    navigate("/", { replace: true });
+    navigate(isOnAdminRoute ? "/admin-login" : "/", { replace: true });
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -36,7 +39,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <Link to="/" className="group flex items-center gap-2.5">
+        <Link to={isOnAdminRoute && isAdmin ? "/admin" : "/"} className="group flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm transition-transform group-hover:scale-105">
             <ShoppingBag className="h-5 w-5" />
           </span>
@@ -53,7 +56,7 @@ export default function Navbar() {
                 Shop
               </NavLink>
 
-              {isAdmin ? (
+              {isOnAdminRoute && isAdmin ? (
                 <NavLink to="/admin" className={navLinkClass}>
                   <ShieldCheck className="h-4 w-4 text-indigo-600" />
                   Admin Dashboard
@@ -83,14 +86,14 @@ export default function Navbar() {
 
               <div className="flex items-center gap-3">
                 <Link
-                  to={isAdmin ? "/admin" : "/profile"}
+                  to={isOnAdminRoute && isAdmin ? "/admin" : "/profile"}
                   className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                    isAdmin
+                    isOnAdminRoute && isAdmin
                       ? "bg-slate-900 text-white hover:bg-slate-800"
                       : "bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
                   }`}
                 >
-                  {isAdmin ? (
+                  {isOnAdminRoute && isAdmin ? (
                     <ShieldCheck className="h-4 w-4 text-indigo-400" />
                   ) : (
                     <User className="h-4 w-4 text-indigo-600" />
@@ -135,7 +138,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 md:hidden">
           {isAuthenticated ? (
             <>
-              {!isAdmin && (
+              {!(isOnAdminRoute && isAdmin) && (
                 <Link
                   to="/cart"
                   className="relative inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100"
@@ -189,7 +192,7 @@ export default function Navbar() {
             >
               Shop Products
             </NavLink>
-            {isAdmin ? (
+            {isOnAdminRoute && isAdmin ? (
               <NavLink
                 to="/admin"
                 className={navLinkClass}

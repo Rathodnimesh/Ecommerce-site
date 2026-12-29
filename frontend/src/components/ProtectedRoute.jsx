@@ -2,10 +2,10 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, authLoading } = useAuth();
+  const { isBuyerAuthenticated, buyerLoading } = useAuth();
   const location = useLocation();
 
-  if (authLoading) {
+  if (buyerLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
@@ -13,7 +13,7 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isBuyerAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
@@ -21,23 +21,19 @@ export default function ProtectedRoute({ children }) {
 }
 
 export function AdminRoute({ children }) {
-  const { isAuthenticated, isAdmin, authLoading } = useAuth();
+  const { isAdmin, adminLoading } = useAuth();
   const location = useLocation();
 
-  if (authLoading) {
+  if (adminLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-900 border-t-transparent" />
       </div>
     );
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/admin-login" state={{ from: location }} replace />;
-  }
-
   if (!isAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/admin-login" state={{ from: location }} replace />;
   }
 
   return children;
