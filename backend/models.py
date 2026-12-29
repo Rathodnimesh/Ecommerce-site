@@ -18,6 +18,7 @@ class User(Base):
     password_hash = Column(String(256), nullable=False)
     phone_number = Column(String(20), nullable=False)
     role = Column(String(20), nullable=False, default="buyer")
+    login_count = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), default=utc_now)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -27,6 +28,24 @@ class User(Base):
     orders = relationship(
         "Order", back_populates="user", cascade="all, delete-orphan"
     )
+    login_logs = relationship(
+        "LoginLog", back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class LoginLog(Base):
+    __tablename__ = "login_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    full_name = Column(String(120), nullable=False)
+    email = Column(String(150), nullable=False)
+    phone_number = Column(String(20), nullable=False)
+    ip_address = Column(String(64), nullable=False, default="unknown")
+    user_agent = Column(String(255), nullable=False, default="")
+    logged_in_at = Column(DateTime(timezone=True), default=utc_now)
+
+    user = relationship("User", back_populates="login_logs")
 
 
 class Product(Base):

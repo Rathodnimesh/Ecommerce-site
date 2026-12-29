@@ -32,6 +32,10 @@ def ensure_schema_columns() -> None:
             alter_statements.append(
                 "ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'buyer'"
             )
+        if "login_count" not in user_cols:
+            alter_statements.append(
+                "ALTER TABLE users ADD COLUMN login_count INTEGER NOT NULL DEFAULT 0"
+            )
         if "last_login_at" not in user_cols:
             alter_statements.append(
                 "ALTER TABLE users ADD COLUMN last_login_at DATETIME"

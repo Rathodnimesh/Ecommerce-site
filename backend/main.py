@@ -2,7 +2,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import or_
@@ -16,14 +16,18 @@ from auth import (
     verify_password,
 )
 from database import Base, SessionLocal, engine, ensure_schema_columns, get_db
-from models import CartItem, Order, OrderItem, Product, User, utc_now
+from models import CartItem, LoginLog, Order, OrderItem, Product, User, utc_now
 from schemas import (
+    AdminCartItemSummary,
+    AdminOverviewOut,
+    AdminUserDetailOut,
     AuthResponse,
     CartItemAdd,
     CartItemOut,
     CartItemUpdate,
     CartResponse,
     CartSyncRequest,
+    LoginLogOut,
     OrderCreate,
     OrderOut,
     ProductOut,
@@ -157,7 +161,9 @@ def register_buyer(payload: UserRegister, db: Session = Depends(get_db)):
 
 
 @app.post("/api/auth/login", response_model=AuthResponse)
-def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
+def login_buyer(
+    payload: UserLogin, request: Request, db: Session = Depends(get_db)
+):
     user = db.query(User).filter(User.email == payload.email).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -165,7 +171,29 @@ def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
             detail="Invalid email or password.",
         )
 
-    user.last_login_at = utc_now()
+    now = utc_now()
+    user.last_login_at = now
+    user.login_count = (user.login_count or 0) + 1
+
+    if user.role != "admin":
+        forwarded_for = request.headers.get("x-forwarded-for", "")
+        ip_addr = (
+            forwarded_for.split(",")[0].strip()
+            if forwarded_for
+            else (request.client.host if request.client else "unknown")
+        )
+        db.add(
+            LoginLog(
+                user_id=user.id,
+                full_name=user.full_name,
+                email=user.email,
+                phone_number=user.phone_number,
+                ip_address=ip_addr[:64],
+                user_agent=request.headers.get("user-agent", "")[:250],
+                logged_in_at=now,
+            )
+        )
+
     db.commit()
     db.refresh(user)
 
@@ -209,6 +237,79 @@ def admin_list_orders(
         .all()
     )
     return [OrderOut.model_validate(order) for order in orders]
+
+
+@app.get("/api/admin/overview", response_model=AdminOverviewOut)
+def admin_full_overview(
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Return complete user data (profile, login history, active cart, orders) ONLY for Admin."""
+    buyers = (
+        db.query(User)
+        .options(
+            selectinload(User.cart_items).joinedload(CartItem.product),
+            selectinload(User.orders).selectinload(Order.items),
+            selectinload(User.login_logs),
+        )
+        .filter(User.role != "admin")
+        .order_by(User.id.desc())
+        .all()
+    )
+
+    all_logs = (
+        db.query(LoginLog)
+        .order_by(LoginLog.logged_in_at.desc(), LoginLog.id.desc())
+        .limit(200)
+        .all()
+    )
+
+    all_orders = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .all()
+    )
+
+    users_out: List[AdminUserDetailOut] = []
+    for u in buyers:
+        cart_summary = [
+            AdminCartItemSummary(
+                product_id=ci.product_id,
+                product_name=ci.product.name,
+                product_price=ci.product.price,
+                quantity=ci.quantity,
+            )
+            for ci in u.cart_items
+            if ci.product is not None
+        ]
+        sorted_orders = sorted(u.orders, key=lambda o: o.id, reverse=True)
+        sorted_logs = sorted(u.login_logs, key=lambda l: l.id, reverse=True)
+        total_spent = round(sum(o.total_amount for o in sorted_orders), 2)
+
+        users_out.append(
+            AdminUserDetailOut(
+                id=u.id,
+                full_name=u.full_name,
+                email=u.email,
+                phone_number=u.phone_number,
+                role=u.role,
+                login_count=u.login_count or 0,
+                created_at=u.created_at,
+                last_login_at=u.last_login_at,
+                cart_items=cart_summary,
+                orders=[OrderOut.model_validate(o) for o in sorted_orders],
+                total_orders=len(sorted_orders),
+                total_spent=total_spent,
+                login_history=[LoginLogOut.model_validate(l) for l in sorted_logs],
+            )
+        )
+
+    return AdminOverviewOut(
+        users=users_out,
+        login_logs=[LoginLogOut.model_validate(l) for l in all_logs],
+        orders=[OrderOut.model_validate(o) for o in all_orders],
+    )
 
 
 # ===========================

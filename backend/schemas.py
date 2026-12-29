@@ -58,6 +58,7 @@ class UserOut(BaseModel):
     email: str
     phone_number: str
     role: str = "buyer"
+    login_count: int = 0
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
 
@@ -235,3 +236,46 @@ class OrderOut(BaseModel):
     delivery_pincode: str
     created_at: datetime
     items: List[OrderItemOut]
+
+
+# --- Admin Overview Schemas ---
+class LoginLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    full_name: str
+    email: str
+    phone_number: str
+    ip_address: str
+    user_agent: str
+    logged_in_at: datetime
+
+
+class AdminCartItemSummary(BaseModel):
+    product_id: int
+    product_name: str
+    product_price: float
+    quantity: int
+
+
+class AdminUserDetailOut(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    phone_number: str
+    role: str
+    login_count: int
+    created_at: Optional[datetime] = None
+    last_login_at: Optional[datetime] = None
+    cart_items: List[AdminCartItemSummary] = Field(default_factory=list)
+    orders: List[OrderOut] = Field(default_factory=list)
+    total_orders: int = 0
+    total_spent: float = 0.0
+    login_history: List[LoginLogOut] = Field(default_factory=list)
+
+
+class AdminOverviewOut(BaseModel):
+    users: List[AdminUserDetailOut]
+    login_logs: List[LoginLogOut]
+    orders: List[OrderOut]

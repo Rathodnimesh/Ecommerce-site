@@ -1,18 +1,28 @@
 import { useEffect, useState } from "react";
 import {
+  Activity,
   Database,
+  Eye,
   IndianRupee,
+  MapPin,
   Package,
   RefreshCw,
+  Search,
   ShieldCheck,
+  ShoppingCart,
   Users,
+  X,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import { formatDate, formatINR } from "../utils/format";
 
 export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
+  const [loginLogs, setLoginLogs] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [activeTab, setActiveTab] = useState("users");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedUser, setSelectedUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -20,12 +30,10 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const [usersRes, ordersRes] = await Promise.all([
-        api.get("/api/admin/users"),
-        api.get("/api/admin/orders"),
-      ]);
-      setUsers(usersRes.data || []);
-      setOrders(ordersRes.data || []);
+      const res = await api.get("/api/admin/overview");
+      setUsers(res.data.users || []);
+      setLoginLogs(res.data.login_logs || []);
+      setOrders(res.data.orders || []);
     } catch (err) {
       setError(extractErrorMessage(err, "Unable to load admin records."));
     } finally {
@@ -41,9 +49,32 @@ export default function AdminDashboardPage() {
     (sum, o) => sum + Number(o.total_amount || 0),
     0
   );
+  const totalLogins = users.reduce(
+    (sum, u) => sum + Number(u.login_count || 0),
+    0
+  );
+
+  const term = searchQuery.trim().toLowerCase();
+  const filteredUsers = term
+    ? users.filter(
+        (u) =>
+          u.full_name.toLowerCase().includes(term) ||
+          u.email.toLowerCase().includes(term) ||
+          u.phone_number.toLowerCase().includes(term)
+      )
+    : users;
+
+  const filteredLogs = term
+    ? loginLogs.filter(
+        (l) =>
+          l.full_name.toLowerCase().includes(term) ||
+          l.email.toLowerCase().includes(term) ||
+          l.phone_number.toLowerCase().includes(term)
+      )
+    : loginLogs;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
@@ -51,11 +82,11 @@ export default function AdminDashboardPage() {
             Admin Only Dashboard
           </span>
           <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
-            Users &amp; Orders Management
+            All User Data, Login History &amp; Orders
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Only Admin can view all registered/logged-in buyer data and customer
-            orders.
+            Only Admin can view complete buyer profiles, login activity, active
+            carts, and all placed orders.
           </p>
         </div>
 
@@ -76,7 +107,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Summary Stats */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase text-slate-500">
@@ -86,6 +117,18 @@ export default function AdminDashboardPage() {
           </div>
           <p className="mt-2 text-3xl font-black text-slate-900">
             {users.length}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase text-slate-500">
+              Total User Logins
+            </span>
+            <Activity className="h-5 w-5 text-fuchsia-600" />
+          </div>
+          <p className="mt-2 text-3xl font-black text-slate-900">
+            {totalLogins}
           </p>
         </div>
 
@@ -114,144 +157,434 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Buyers Login Data Table */}
-      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-lg font-bold text-slate-900">
-              Buyer Login &amp; Account Data ({users.length})
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-            <Database className="h-3.5 w-3.5 text-indigo-600" />
-            shopkart.db • users
-          </span>
+      {/* Tabs + Search */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("users")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "users"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            All Users Data ({users.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("logins")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "logins"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Activity className="h-4 w-4" />
+            Login History ({loginLogs.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("orders")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "orders"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            All Orders ({orders.length})
+          </button>
         </div>
 
-        {loading ? (
-          <div className="py-10 text-center text-sm text-slate-500">
-            Loading buyer records...
-          </div>
-        ) : users.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
-            No buyers have registered yet.
-          </div>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                  <th className="py-3 pr-4">ID</th>
-                  <th className="py-3 pr-4">Full Name</th>
-                  <th className="py-3 pr-4">Email</th>
-                  <th className="py-3 pr-4">Phone Number</th>
-                  <th className="py-3 pr-4">Registered On</th>
-                  <th className="py-3">Last Login</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-4 font-semibold text-indigo-700">
-                      #{u.id}
-                    </td>
-                    <td className="py-3 pr-4 font-medium text-slate-900">
-                      {u.full_name}
-                    </td>
-                    <td className="py-3 pr-4 text-slate-600">{u.email}</td>
-                    <td className="py-3 pr-4 text-slate-600">
-                      {u.phone_number}
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-slate-500">
-                      {u.created_at ? formatDate(u.created_at) : "—"}
-                    </td>
-                    <td className="py-3 text-xs font-medium text-emerald-700">
-                      {u.last_login_at
-                        ? formatDate(u.last_login_at)
-                        : "Not logged in yet"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search name, email, phone..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+      </div>
 
-      {/* All Customer Orders Table */}
-      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
-          <Package className="h-5 w-5 text-emerald-600" />
-          <h2 className="text-lg font-bold text-slate-900">
+      {/* Tab 1: All Users Full Data */}
+      {activeTab === "users" && (
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <h2 className="text-lg font-bold text-slate-900">
+              All Buyers Complete Data ({filteredUsers.length})
+            </h2>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+              <Database className="h-3.5 w-3.5 text-indigo-600" />
+              shopkart.db • users + cart + orders + login_logs
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              Loading buyer records...
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              No matching buyers found.
+            </div>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-3 pr-4">ID</th>
+                    <th className="py-3 pr-4">User</th>
+                    <th className="py-3 pr-4">Phone</th>
+                    <th className="py-3 pr-4">Logins</th>
+                    <th className="py-3 pr-4">Cart</th>
+                    <th className="py-3 pr-4">Orders</th>
+                    <th className="py-3 pr-4">Total Spent</th>
+                    <th className="py-3 pr-4">Last Login</th>
+                    <th className="py-3 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredUsers.map((u) => (
+                    <tr key={u.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-4 font-semibold text-indigo-700">
+                        #{u.id}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <p className="font-semibold text-slate-900">
+                          {u.full_name}
+                        </p>
+                        <p className="text-xs text-slate-500">{u.email}</p>
+                      </td>
+                      <td className="py-3 pr-4 text-slate-600">
+                        {u.phone_number}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                          {u.login_count}x
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-600">
+                        {u.cart_items.reduce((s, c) => s + c.quantity, 0)} items
+                      </td>
+                      <td className="py-3 pr-4 font-semibold text-slate-800">
+                        {u.total_orders}
+                      </td>
+                      <td className="py-3 pr-4 font-bold text-emerald-700">
+                        {formatINR(u.total_spent)}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-500">
+                        {u.last_login_at
+                          ? formatDate(u.last_login_at)
+                          : "Not logged in yet"}
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUser(u)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View All Data
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Tab 2: User Login History Log */}
+      {activeTab === "logins" && (
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="border-b border-slate-100 pb-4 text-lg font-bold text-slate-900">
+            User Login Activity Log ({filteredLogs.length})
+          </h2>
+
+          {filteredLogs.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              No login records yet. Logins will appear here as users sign in.
+            </div>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-3 pr-4">User</th>
+                    <th className="py-3 pr-4">Email</th>
+                    <th className="py-3 pr-4">Phone</th>
+                    <th className="py-3 pr-4">IP Address</th>
+                    <th className="py-3 pr-4">Device / Browser</th>
+                    <th className="py-3">Login Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-4 font-semibold text-slate-900">
+                        {log.full_name} (#{log.user_id})
+                      </td>
+                      <td className="py-3 pr-4 text-slate-600">{log.email}</td>
+                      <td className="py-3 pr-4 text-slate-600">
+                        {log.phone_number}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-xs text-slate-600">
+                        {log.ip_address}
+                      </td>
+                      <td className="max-w-[220px] truncate py-3 pr-4 text-xs text-slate-500">
+                        {log.user_agent || "—"}
+                      </td>
+                      <td className="py-3 text-xs font-medium text-emerald-700">
+                        {formatDate(log.logged_in_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Tab 3: All Customer Orders */}
+      {activeTab === "orders" && (
+        <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="border-b border-slate-100 pb-4 text-lg font-bold text-slate-900">
             All Customer Orders ({orders.length})
           </h2>
-        </div>
 
-        {loading ? (
-          <div className="py-10 text-center text-sm text-slate-500">
-            Loading orders...
-          </div>
-        ) : orders.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
-            No orders placed yet.
-          </div>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                  <th className="py-3 pr-4">Order</th>
-                  <th className="py-3 pr-4">Customer</th>
-                  <th className="py-3 pr-4">Items</th>
-                  <th className="py-3 pr-4">Payment</th>
-                  <th className="py-3 pr-4">Delivery</th>
-                  <th className="py-3 pr-4">Total</th>
-                  <th className="py-3">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {orders.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-4 font-bold text-slate-900">
-                      #{order.id}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <p className="font-medium text-slate-900">
-                        {order.delivery_full_name}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {order.delivery_mobile_number} • {order.delivery_city}
-                      </p>
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-slate-600">
-                      {order.items
-                        .map((i) => `${i.product_name} (×${i.quantity})`)
-                        .join(", ")}
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-slate-700">
-                      {order.payment_summary}
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-slate-700">
-                      {order.delivery_type} (
-                      {order.delivery_charge > 0
-                        ? formatINR(order.delivery_charge)
-                        : "FREE"}
-                      )
-                    </td>
-                    <td className="py-3 pr-4 font-bold text-indigo-700">
-                      {formatINR(order.total_amount)}
-                    </td>
-                    <td className="py-3 text-xs text-slate-500">
-                      {formatDate(order.created_at)}
-                    </td>
+          {orders.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              No orders placed yet.
+            </div>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-3 pr-4">Order</th>
+                    <th className="py-3 pr-4">Customer &amp; Address</th>
+                    <th className="py-3 pr-4">Items</th>
+                    <th className="py-3 pr-4">Payment</th>
+                    <th className="py-3 pr-4">Delivery</th>
+                    <th className="py-3 pr-4">Total</th>
+                    <th className="py-3">Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {orders.map((order) => (
+                    <tr key={order.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-4 font-bold text-slate-900">
+                        #{order.id}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-slate-900">
+                          {order.delivery_full_name} ({order.delivery_mobile_number})
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {order.delivery_street_address}, {order.delivery_city},{" "}
+                          {order.delivery_state} - {order.delivery_pincode}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-600">
+                        {order.items
+                          .map((i) => `${i.product_name} (×${i.quantity})`)
+                          .join(", ")}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-700">
+                        {order.payment_summary}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-700">
+                        {order.delivery_type} (
+                        {order.delivery_charge > 0
+                          ? formatINR(order.delivery_charge)
+                          : "FREE"}
+                        )
+                      </td>
+                      <td className="py-3 pr-4 font-bold text-indigo-700">
+                        {formatINR(order.total_amount)}
+                      </td>
+                      <td className="py-3 text-xs text-slate-500">
+                        {formatDate(order.created_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Full User Data Inspector Modal */}
+      {selectedUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedUser(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedUser(null)}
+              className="absolute right-4 top-4 rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h2 className="text-xl font-extrabold text-slate-900">
+              Complete User Data: {selectedUser.full_name} (#{selectedUser.id})
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {selectedUser.email} • {selectedUser.phone_number}
+            </p>
+
+            {/* Account Summary */}
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-[11px] text-slate-500">Registered</p>
+                <p className="mt-1 text-xs font-semibold text-slate-800">
+                  {selectedUser.created_at
+                    ? formatDate(selectedUser.created_at)
+                    : "—"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-[11px] text-slate-500">Last Login</p>
+                <p className="mt-1 text-xs font-semibold text-emerald-700">
+                  {selectedUser.last_login_at
+                    ? formatDate(selectedUser.last_login_at)
+                    : "Never"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-[11px] text-slate-500">Total Logins</p>
+                <p className="mt-1 text-sm font-bold text-indigo-700">
+                  {selectedUser.login_count}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-[11px] text-slate-500">Total Spent</p>
+                <p className="mt-1 text-sm font-bold text-emerald-700">
+                  {formatINR(selectedUser.total_spent)}
+                </p>
+              </div>
+            </div>
+
+            {/* Active Cart Items */}
+            <div className="mt-6">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <ShoppingCart className="h-4 w-4 text-indigo-600" />
+                Active Cart Items ({selectedUser.cart_items.length})
+              </h3>
+              {selectedUser.cart_items.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">Cart is empty.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 px-3">
+                  {selectedUser.cart_items.map((ci) => (
+                    <li
+                      key={ci.product_id}
+                      className="flex justify-between py-2 text-xs"
+                    >
+                      <span className="font-medium text-slate-800">
+                        {ci.product_name} (×{ci.quantity})
+                      </span>
+                      <span className="font-semibold text-slate-900">
+                        {formatINR(ci.product_price * ci.quantity)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Login History */}
+            <div className="mt-6">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Activity className="h-4 w-4 text-fuchsia-600" />
+                Login History ({selectedUser.login_history.length})
+              </h3>
+              {selectedUser.login_history.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  No login history recorded yet.
+                </p>
+              ) : (
+                <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs">
+                  {selectedUser.login_history.map((lh) => (
+                    <li
+                      key={lh.id}
+                      className="flex flex-wrap justify-between gap-2 text-slate-600"
+                    >
+                      <span className="font-medium text-slate-800">
+                        {formatDate(lh.logged_in_at)}
+                      </span>
+                      <span className="font-mono text-slate-500">
+                        IP: {lh.ip_address}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Orders Placed */}
+            <div className="mt-6">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Package className="h-4 w-4 text-emerald-600" />
+                Orders Placed ({selectedUser.orders.length})
+              </h3>
+              {selectedUser.orders.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">No orders yet.</p>
+              ) : (
+                <div className="mt-2 space-y-3">
+                  {selectedUser.orders.map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="rounded-xl border border-slate-200 p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-900">
+                        <span>
+                          Order #{ord.id} • {formatDate(ord.created_at)}
+                        </span>
+                        <span className="text-indigo-700">
+                          {formatINR(ord.total_amount)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-slate-600">
+                        Items:{" "}
+                        {ord.items
+                          .map((i) => `${i.product_name} (×${i.quantity})`)
+                          .join(", ")}
+                      </p>
+                      <p className="mt-1 text-slate-600">
+                        Payment: {ord.payment_summary} • Delivery:{" "}
+                        {ord.delivery_type}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-slate-500">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {ord.delivery_full_name}, {ord.delivery_street_address},{" "}
+                        {ord.delivery_city}, {ord.delivery_state} -{" "}
+                        {ord.delivery_pincode} ({ord.delivery_mobile_number})
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </section>
+        </div>
+      )}
     </div>
   );
 }
