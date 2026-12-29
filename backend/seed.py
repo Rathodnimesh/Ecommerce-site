@@ -4,7 +4,8 @@ import json
 import os
 import shutil
 from sqlalchemy.orm import Session
-from models import CartItem, OrderItem, Product
+from auth import hash_password
+from models import CartItem, OrderItem, Product, User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -416,4 +417,27 @@ def seed_products(db: Session) -> None:
         else:
             db.add(Product(**item))
 
+    db.commit()
+
+
+def seed_admin(db: Session) -> None:
+    """Ensure the default Admin account exists in the users table."""
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@shopkart.com").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
+
+    existing = db.query(User).filter(User.email == admin_email).first()
+    if existing:
+        if existing.role != "admin":
+            existing.role = "admin"
+            db.commit()
+        return
+
+    admin_user = User(
+        full_name="ShopKart Admin",
+        email=admin_email,
+        password_hash=hash_password(admin_password),
+        phone_number="9999999999",
+        role="admin",
+    )
+    db.add(admin_user)
     db.commit()

@@ -22,8 +22,12 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login({ email: email.trim(), password });
-      navigate(redirectTo, { replace: true });
+      const loggedInUser = await login({ email: email.trim(), password });
+      if (loggedInUser?.role === "admin") {
+        navigate("/admin", { replace: true });
+      } else {
+        navigate(redirectTo, { replace: true });
+      }
     } catch (err) {
       setError(extractErrorMessage(err, "Login failed. Please check your credentials."));
     } finally {
@@ -122,6 +126,16 @@ export default function LoginPage() {
             className="font-semibold text-indigo-600 hover:text-indigo-700"
           >
             Create a Buyer Account
+          </Link>
+        </p>
+
+        <p className="mt-3 text-center text-xs text-slate-500">
+          Store Owner?{" "}
+          <Link
+            to="/admin-login"
+            className="font-semibold text-slate-700 hover:text-indigo-600"
+          >
+            Admin Login →
           </Link>
         </p>
       </div>

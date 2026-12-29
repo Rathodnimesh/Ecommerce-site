@@ -4,17 +4,17 @@ import {
   LogOut,
   Menu,
   Package,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   User,
-  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 
 export default function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalItems } = useCart();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -53,36 +53,48 @@ export default function Navbar() {
                 Shop
               </NavLink>
 
-              <NavLink to="/orders" className={navLinkClass}>
-                <Package className="h-4 w-4" />
-                My Orders
-              </NavLink>
+              {isAdmin ? (
+                <NavLink to="/admin" className={navLinkClass}>
+                  <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                  Admin Dashboard
+                </NavLink>
+              ) : (
+                <>
+                  <NavLink to="/orders" className={navLinkClass}>
+                    <Package className="h-4 w-4" />
+                    My Orders
+                  </NavLink>
 
-              <NavLink to="/profile" className={navLinkClass}>
-                <Users className="h-4 w-4" />
-                User Data
-              </NavLink>
-
-              <NavLink to="/cart" className={navLinkClass}>
-                <span className="relative flex items-center gap-1.5">
-                  <ShoppingCart className="h-4 w-4" />
-                  Cart
-                  {totalItems > 0 && (
-                    <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-xs font-semibold text-white">
-                      {totalItems}
+                  <NavLink to="/cart" className={navLinkClass}>
+                    <span className="relative flex items-center gap-1.5">
+                      <ShoppingCart className="h-4 w-4" />
+                      Cart
+                      {totalItems > 0 && (
+                        <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+                          {totalItems}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-              </NavLink>
+                  </NavLink>
+                </>
+              )}
 
               <div className="mx-2 h-5 w-px bg-slate-200" />
 
               <div className="flex items-center gap-3">
                 <Link
-                  to="/profile"
-                  className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                  to={isAdmin ? "/admin" : "/profile"}
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                    isAdmin
+                      ? "bg-slate-900 text-white hover:bg-slate-800"
+                      : "bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  }`}
                 >
-                  <User className="h-4 w-4 text-indigo-600" />
+                  {isAdmin ? (
+                    <ShieldCheck className="h-4 w-4 text-indigo-400" />
+                  ) : (
+                    <User className="h-4 w-4 text-indigo-600" />
+                  )}
                   <span className="max-w-[140px] truncate">{user?.full_name}</span>
                 </Link>
                 <button
@@ -123,18 +135,20 @@ export default function Navbar() {
         <div className="flex items-center gap-2 md:hidden">
           {isAuthenticated ? (
             <>
-              <Link
-                to="/cart"
-                className="relative inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100"
-                aria-label="Cart"
-              >
-                <ShoppingCart className="h-5 w-5" />
-                {totalItems > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-bold text-white">
-                    {totalItems}
-                  </span>
-                )}
-              </Link>
+              {!isAdmin && (
+                <Link
+                  to="/cart"
+                  className="relative inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100"
+                  aria-label="Cart"
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                  {totalItems > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-bold text-white">
+                      {totalItems}
+                    </span>
+                  )}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setMobileOpen((prev) => !prev)}
@@ -175,30 +189,43 @@ export default function Navbar() {
             >
               Shop Products
             </NavLink>
-            <NavLink
-              to="/cart"
-              className={navLinkClass}
-              onClick={() => setMobileOpen(false)}
-            >
-              <ShoppingCart className="h-4 w-4" />
-              Cart ({totalItems})
-            </NavLink>
-            <NavLink
-              to="/orders"
-              className={navLinkClass}
-              onClick={() => setMobileOpen(false)}
-            >
-              <Package className="h-4 w-4" />
-              My Orders
-            </NavLink>
-            <NavLink
-              to="/profile"
-              className={navLinkClass}
-              onClick={() => setMobileOpen(false)}
-            >
-              <Users className="h-4 w-4" />
-              User Data
-            </NavLink>
+            {isAdmin ? (
+              <NavLink
+                to="/admin"
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                Admin Dashboard
+              </NavLink>
+            ) : (
+              <>
+                <NavLink
+                  to="/cart"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  Cart ({totalItems})
+                </NavLink>
+                <NavLink
+                  to="/orders"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Package className="h-4 w-4" />
+                  My Orders
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <User className="h-4 w-4" />
+                  My Account
+                </NavLink>
+              </>
+            )}
 
             <div className="my-2 border-t border-slate-100" />
 

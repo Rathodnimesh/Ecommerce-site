@@ -28,6 +28,10 @@ def ensure_schema_columns() -> None:
     alter_statements = []
     if "users" in table_names:
         user_cols = {col["name"] for col in inspector.get_columns("users")}
+        if "role" not in user_cols:
+            alter_statements.append(
+                "ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'buyer'"
+            )
         if "last_login_at" not in user_cols:
             alter_statements.append(
                 "ALTER TABLE users ADD COLUMN last_login_at DATETIME"

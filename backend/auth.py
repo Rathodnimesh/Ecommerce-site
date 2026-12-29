@@ -40,13 +40,13 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(derived, expected_hex)
 
 
-def create_access_token(user_id: int, email: str) -> str:
-    """Generate a signed JWT token for an authenticated buyer."""
+def create_access_token(user_id: int, email: str, role: str = "buyer") -> str:
+    """Generate a signed JWT token for an authenticated user."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
         "email": email,
-        "role": "buyer",
+        "role": role,
         "iat": now,
         "exp": now + timedelta(hours=JWT_EXPIRY_HOURS),
     }
@@ -81,3 +81,13 @@ def get_current_user(
             detail="User account not found.",
         )
     return user
+
+
+def get_admin_user(current_user: User = Depends(get_current_user)) -> User:
+    """Ensure the authenticated user has the admin role."""
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required.",
+        )
+    return current_user

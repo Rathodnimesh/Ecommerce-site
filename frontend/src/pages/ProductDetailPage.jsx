@@ -120,12 +120,11 @@ export default function ProductDetailPage() {
               src={product.image_url}
               alt={product.name}
               category={product.category}
-              autoSpinDefault={true}
             />
           </div>
           <p className="mt-2.5 text-center text-xs font-medium text-slate-500">
             Drag left or right on the image for 360° view, or click 360° to
-            pause/spin
+            rotate
           </p>
         </div>
 

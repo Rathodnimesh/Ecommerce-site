@@ -67,6 +67,16 @@ export default function WelcomePage() {
                 Create Account / Register
               </Link>
             </div>
+
+            <div className="mt-5">
+              <Link
+                to="/admin-login"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-indigo-600"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin Portal Login →
+              </Link>
+            </div>
           </div>
 
           {/* Stylish Feature Highlights (no store items shown before login) */}

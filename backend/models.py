@@ -17,6 +17,7 @@ class User(Base):
     email = Column(String(150), unique=True, index=True, nullable=False)
     password_hash = Column(String(256), nullable=False)
     phone_number = Column(String(20), nullable=False)
+    role = Column(String(20), nullable=False, default="buyer")
     created_at = Column(DateTime(timezone=True), default=utc_now)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
 

@@ -8,7 +8,13 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from auth import create_access_token, get_current_user, hash_password, verify_password
+from auth import (
+    create_access_token,
+    get_admin_user,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
 from database import Base, SessionLocal, engine, ensure_schema_columns, get_db
 from models import CartItem, Order, OrderItem, Product, User, utc_now
 from schemas import (
@@ -25,18 +31,19 @@ from schemas import (
     UserOut,
     UserRegister,
 )
-from seed import CATEGORIES, STATIC_DIR, seed_products, sync_static_images
+from seed import CATEGORIES, STATIC_DIR, seed_admin, seed_products, sync_static_images
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Sync static product images, create database tables, and seed products on startup."""
+    """Sync static product images, create database tables, and seed products/admin on startup."""
     sync_static_images()
     Base.metadata.create_all(bind=engine)
     ensure_schema_columns()
     db = SessionLocal()
     try:
         seed_products(db)
+        seed_admin(db)
     finally:
         db.close()
     yield
@@ -139,12 +146,13 @@ def register_buyer(payload: UserRegister, db: Session = Depends(get_db)):
         email=payload.email,
         password_hash=hash_password(payload.password),
         phone_number=payload.phone_number,
+        role="buyer",
     )
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.role)
     return AuthResponse(access_token=token, user=UserOut.model_validate(user))
 
 
@@ -161,7 +169,7 @@ def login_buyer(payload: UserLogin, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.role)
     return AuthResponse(access_token=token, user=UserOut.model_validate(user))
 
 
@@ -170,14 +178,37 @@ def get_me(current_user: User = Depends(get_current_user)):
     return UserOut.model_validate(current_user)
 
 
-@app.get("/api/users", response_model=List[UserOut])
-def list_registered_users(
-    current_user: User = Depends(get_current_user),
+# ===========================
+# Admin-Only APIs
+# ===========================
+@app.get("/api/admin/users", response_model=List[UserOut])
+def admin_list_users(
+    admin_user: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
 ):
-    """Return registered buyer accounts stored in SQLite (safe fields only)."""
-    users = db.query(User).order_by(User.id.desc()).all()
+    """Return all buyer accounts stored in SQLite (accessible ONLY by Admin)."""
+    users = (
+        db.query(User)
+        .filter(User.role != "admin")
+        .order_by(User.id.desc())
+        .all()
+    )
     return [UserOut.model_validate(u) for u in users]
+
+
+@app.get("/api/admin/orders", response_model=List[OrderOut])
+def admin_list_orders(
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Return all orders across buyers (accessible ONLY by Admin)."""
+    orders = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .all()
+    )
+    return [OrderOut.model_validate(order) for order in orders]
 
 
 # ===========================
@@ -395,9 +426,18 @@ def place_order(
     delivery_charge = 199.0 if payload.delivery_type == "Fast Delivery" else 0.0
     total_amount = round(discounted_subtotal + delivery_charge, 2)
 
-    # Cash on Delivery is available on all items
+    # Cash on Delivery is available on all items; support UPI & Debit Card too
     if payload.payment_method == "COD":
         payment_summary = "Cash on Delivery (Pay upon arrival)"
+    elif payload.payment_method == "UPI":
+        if not payload.upi_details:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="UPI ID is required for UPI payment.",
+            )
+        payment_summary = (
+            f"UPI ({payload.upi_details.upi_app.strip()} • {payload.upi_details.upi_id})"
+        )
     else:
         if not payload.card_details:
             raise HTTPException(

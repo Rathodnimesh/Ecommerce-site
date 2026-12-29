@@ -57,6 +57,7 @@ class UserOut(BaseModel):
     full_name: str
     email: str
     phone_number: str
+    role: str = "buyer"
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
 
@@ -182,11 +183,25 @@ class DebitCardDetailsIn(BaseModel):
         return digits
 
 
+class UpiDetailsIn(BaseModel):
+    upi_app: str = Field(default="UPI", min_length=2, max_length=40)
+    upi_id: str = Field(..., min_length=5, max_length=100)
+
+    @field_validator("upi_id")
+    @classmethod
+    def validate_upi_id(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if not re.match(r"^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$", cleaned):
+            raise ValueError("Please enter a valid UPI ID (e.g. name@okaxis).")
+        return cleaned
+
+
 class OrderCreate(BaseModel):
     delivery_address: DeliveryAddressIn
     delivery_type: Literal["Fast Delivery", "Standard Delivery"] = "Fast Delivery"
-    payment_method: Literal["COD", "Debit Card"]
+    payment_method: Literal["COD", "Debit Card", "UPI"]
     card_details: Optional[DebitCardDetailsIn] = None
+    upi_details: Optional[UpiDetailsIn] = None
 
 
 class OrderItemOut(BaseModel):

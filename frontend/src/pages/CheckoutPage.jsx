@@ -8,12 +8,26 @@ import {
   Lock,
   MapPin,
   ShieldCheck,
+  Smartphone,
   Truck,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { formatINR } from "../utils/format";
+
+const UPI_APPS = [
+  { name: "Google Pay", short: "GPay", hint: "@okaxis / @okicici", badge: "bg-blue-600" },
+  { name: "PhonePe", short: "PhonePe", hint: "@ybl / @ibl", badge: "bg-purple-600" },
+  { name: "Paytm UPI", short: "Paytm", hint: "@paytm / @ptsbi", badge: "bg-sky-500" },
+  { name: "BHIM UPI", short: "BHIM", hint: "@upi", badge: "bg-orange-600" },
+  { name: "Amazon Pay", short: "Amazon", hint: "@apl", badge: "bg-amber-500" },
+  { name: "WhatsApp Pay", short: "WhatsApp", hint: "@waaxis", badge: "bg-emerald-600" },
+  { name: "CRED Pay", short: "CRED", hint: "@axisb", badge: "bg-slate-900" },
+  { name: "Navi UPI", short: "Navi", hint: "@naviaxis", badge: "bg-teal-600" },
+  { name: "Super.money", short: "Super", hint: "@superyes", badge: "bg-indigo-600" },
+  { name: "Other UPI", short: "Other", hint: "Any UPI App", badge: "bg-fuchsia-600" },
+];
 
 export default function CheckoutPage() {
   const { user } = useAuth();
@@ -50,6 +64,11 @@ export default function CheckoutPage() {
     card_number: "",
     expiry_date: "",
     cvv: "",
+  });
+
+  const [upi, setUpi] = useState({
+    upi_app: "Google Pay",
+    upi_id: "",
   });
 
   const [error, setError] = useState("");
@@ -101,6 +120,12 @@ export default function CheckoutPage() {
       return "Pincode must be exactly 6 digits.";
     }
 
+    if (paymentMethod === "UPI") {
+      if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upi.upi_id.trim())) {
+        return "Please enter a valid UPI ID (for example: name@okaxis or 9876543210@ybl).";
+      }
+    }
+
     if (paymentMethod === "Debit Card") {
       if (card.cardholder_name.trim().length < 2) {
         return "Please enter the cardholder name.";
@@ -150,6 +175,13 @@ export default function CheckoutPage() {
                 card_number: card.card_number.replace(/\D/g, ""),
                 expiry_date: card.expiry_date.trim(),
                 cvv: card.cvv,
+              }
+            : null,
+        upi_details:
+          paymentMethod === "UPI"
+            ? {
+                upi_app: upi.upi_app,
+                upi_id: upi.upi_id.trim().toLowerCase(),
               }
             : null,
       };
@@ -459,7 +491,137 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
-              {/* Option 2: Debit Card (Dummy Payment) */}
+              {/* Option 2: UPI Online Payment */}
+              <div
+                className={`rounded-2xl border p-4 transition ${
+                  paymentMethod === "UPI"
+                    ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/15"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="radio"
+                    name="payment_method"
+                    value="UPI"
+                    checked={paymentMethod === "UPI"}
+                    onChange={() => setPaymentMethod("UPI")}
+                    className="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 font-semibold text-slate-900">
+                        <Smartphone className="h-4 w-4 text-violet-600" />
+                        UPI (Online Payment)
+                      </span>
+                      <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-700">
+                        Instant UPI
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      All UPI Apps Supported: Google Pay, PhonePe, Paytm, BHIM,
+                      Amazon Pay, WhatsApp Pay, CRED, Navi, Super.money &amp;
+                      Other UPI.
+                    </p>
+                  </div>
+                </label>
+
+                {paymentMethod === "UPI" && (
+                  <div className="mt-4 space-y-4 border-t border-indigo-100 pt-4">
+                    <div>
+                      <p className="mb-2 text-xs font-semibold text-slate-700">
+                        Choose Any UPI App ({UPI_APPS.length} Supported) *
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {UPI_APPS.map((app) => {
+                          const selected = upi.upi_app === app.name;
+                          return (
+                            <button
+                              key={app.name}
+                              type="button"
+                              onClick={() =>
+                                setUpi((prev) => ({
+                                  ...prev,
+                                  upi_app: app.name,
+                                }))
+                              }
+                              className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
+                                selected
+                                  ? "border-indigo-600 bg-white ring-2 ring-indigo-600/20"
+                                  : "border-slate-200 bg-white hover:border-indigo-300"
+                              }`}
+                            >
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold text-white ${app.badge}`}
+                              >
+                                {app.short.slice(0, 2).toUpperCase()}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold text-slate-900">
+                                  {app.name}
+                                </p>
+                                <p className="truncate text-[10px] text-slate-500">
+                                  {app.hint}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="upi-id"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Enter {upi.upi_app} UPI ID *
+                      </label>
+                      <input
+                        id="upi-id"
+                        type="text"
+                        required
+                        value={upi.upi_id}
+                        onChange={(e) =>
+                          setUpi((prev) => ({
+                            ...prev,
+                            upi_id: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g. nimesh@okaxis or 9876543210@ybl"
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">
+                          Quick handles:
+                        </span>
+                        {["@okaxis", "@ybl", "@paytm", "@upi", "@apl"].map(
+                          (handle) => (
+                            <button
+                              key={handle}
+                              type="button"
+                              onClick={() =>
+                                setUpi((prev) => {
+                                  const base = prev.upi_id.split("@")[0];
+                                  return {
+                                    ...prev,
+                                    upi_id: base ? `${base}${handle}` : prev.upi_id,
+                                  };
+                                })
+                              }
+                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-indigo-100 hover:text-indigo-700"
+                            >
+                              {handle}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Option 3: Debit Card (Dummy Payment) */}
               <div
                 className={`rounded-2xl border p-4 transition ${
                   paymentMethod === "Debit Card"
