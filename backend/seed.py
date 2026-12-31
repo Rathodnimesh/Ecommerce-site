@@ -5,6 +5,7 @@ import os
 import shutil
 from sqlalchemy.orm import Session
 from auth import hash_password
+from mobile_art import render_mobile_svg
 from models import CartItem, OrderItem, Product, User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -64,6 +65,129 @@ PRODUCT_IMAGE_FILES = {
     "chair.jpg": os.path.join(
         GENERATED_IMAGES_DIR, "ergonomic_mesh_office_chair_1797060226677.jpg"
     ),
+}
+
+MOBILE_SVG_SPECS = {
+    "moto-g85.svg": {
+        "brand": "Motorola",
+        "model": "Moto G85 5G",
+        "price_label": "₹16,999",
+        "bg_colors": ("#eff6ff", "#bfdbfe"),
+        "body_colors": ("#1d4ed8", "#1e3a8a"),
+        "screen_colors": ("#1e40af", "#06b6d4"),
+        "accent": "#60a5fa",
+        "camera_style": "moto_island",
+    },
+    "samsung-m35.svg": {
+        "brand": "Samsung",
+        "model": "Galaxy M35 5G",
+        "price_label": "₹18,999",
+        "bg_colors": ("#f0f9ff", "#bae6fd"),
+        "body_colors": ("#0284c7", "#0f172a"),
+        "screen_colors": ("#0f172a", "#0284c7"),
+        "accent": "#38bdf8",
+        "camera_style": "samsung_vertical",
+    },
+    "moto-edge-50.svg": {
+        "brand": "Motorola",
+        "model": "Edge 50 Fusion",
+        "price_label": "₹21,999",
+        "bg_colors": ("#ecfeff", "#a5f3fc"),
+        "body_colors": ("#0f766e", "#134e4a"),
+        "screen_colors": ("#0d9488", "#2563eb"),
+        "accent": "#2dd4bf",
+        "camera_style": "moto_island",
+    },
+    "vivo-t3-pro.svg": {
+        "brand": "Vivo",
+        "model": "Vivo T3 Pro 5G",
+        "price_label": "₹23,999",
+        "bg_colors": ("#fff7ed", "#fed7aa"),
+        "body_colors": ("#ea580c", "#9a3412"),
+        "screen_colors": ("#f97316", "#7c2d12"),
+        "accent": "#fb923c",
+        "camera_style": "vivo_aura",
+    },
+    "iqoo-z9s-pro.svg": {
+        "brand": "iQOO",
+        "model": "Z9s Pro 5G",
+        "price_label": "₹24,999",
+        "bg_colors": ("#f8fafc", "#cbd5e1"),
+        "body_colors": ("#334155", "#0f172a"),
+        "screen_colors": ("#1e293b", "#4f46e5"),
+        "accent": "#facc15",
+        "camera_style": "iqoo_motorsport",
+    },
+    "oppo-f27-pro.svg": {
+        "brand": "Oppo",
+        "model": "F27 Pro+ 5G",
+        "price_label": "₹27,999",
+        "bg_colors": ("#eef2ff", "#c7d2fe"),
+        "body_colors": ("#1e3a8a", "#312e81"),
+        "screen_colors": ("#312e81", "#ec4899"),
+        "accent": "#818cf8",
+        "camera_style": "oppo_cosmos",
+    },
+    "oppo-reno-13-pro.svg": {
+        "brand": "Oppo",
+        "model": "Reno 13 Pro 5G",
+        "price_label": "₹49,999",
+        "bg_colors": ("#fdf4ff", "#e9d5ff"),
+        "body_colors": ("#7e22ce", "#3b0764"),
+        "screen_colors": ("#581c87", "#3b82f6"),
+        "accent": "#c084fc",
+        "camera_style": "oppo_cosmos",
+    },
+    "vivo-v40-pro.svg": {
+        "brand": "Vivo",
+        "model": "V40 Pro ZEISS",
+        "price_label": "₹49,999",
+        "bg_colors": ("#ecfdf5", "#a7f3d0"),
+        "body_colors": ("#047857", "#064e3b"),
+        "screen_colors": ("#065f46", "#0284c7"),
+        "accent": "#34d399",
+        "camera_style": "vivo_aura",
+    },
+    "iqoo-13.svg": {
+        "brand": "iQOO",
+        "model": "iQOO 13 5G",
+        "price_label": "₹54,999",
+        "bg_colors": ("#fef2f2", "#fecaca"),
+        "body_colors": ("#1e293b", "#090d16"),
+        "screen_colors": ("#0f172a", "#dc2626"),
+        "accent": "#f87171",
+        "camera_style": "iqoo_motorsport",
+    },
+    "iphone-15.svg": {
+        "brand": "iPhone",
+        "model": "iPhone 15",
+        "price_label": "₹59,900",
+        "bg_colors": ("#f8fafc", "#e2e8f0"),
+        "body_colors": ("#334155", "#090d16"),
+        "screen_colors": ("#1e1b4b", "#4f46e5"),
+        "accent": "#94a3b8",
+        "camera_style": "apple_diagonal",
+    },
+    "samsung-s24.svg": {
+        "brand": "Samsung",
+        "model": "Galaxy S24 5G",
+        "price_label": "₹64,999",
+        "bg_colors": ("#f5f3ff", "#ddd6fe"),
+        "body_colors": ("#4c1d95", "#1e1b4b"),
+        "screen_colors": ("#312e81", "#7c3aed"),
+        "accent": "#a78bfa",
+        "camera_style": "samsung_vertical",
+    },
+    "iphone-16-pro.svg": {
+        "brand": "iPhone",
+        "model": "iPhone 16 Pro",
+        "price_label": "₹89,900",
+        "bg_colors": ("#fffbeb", "#fde68a"),
+        "body_colors": ("#92400e", "#451a03"),
+        "screen_colors": ("#1c1917", "#d97706"),
+        "accent": "#fbbf24",
+        "camera_style": "apple_pro_triple",
+    },
 }
 
 
@@ -276,6 +400,90 @@ _RAW_PRODUCTS = [
         "image_file": "mobile.jpg",
     },
     {
+        "name": "Motorola G85 5G (8GB/128GB - Cobalt Blue)",
+        "original_price": 16999.0,
+        "description": "Ultra-slim 3D curved 6.67-inch 120Hz pOLED endless edge display with Gorilla Glass 5, Snapdragon 6s Gen 3 5G processor, 50MP Sony LYT-600 OIS camera, Dolby Atmos stereo speakers, vegan leather back finish, and 5000mAh battery with 33W TurboPower charger.",
+        "category": "Mobile",
+        "image_file": "moto-g85.svg",
+    },
+    {
+        "name": "Samsung Galaxy M35 5G (8GB/128GB - Daybreak Blue)",
+        "original_price": 18999.0,
+        "description": "Built for power users with a massive 6000mAh battery, 6.6-inch 120Hz Super AMOLED Infinity-O display, Exynos 1380 5nm processor with vapor cooling chamber, 50MP No-Shake OIS triple camera, Knox Vault security, and 4 generations of OS upgrades.",
+        "category": "Mobile",
+        "image_file": "samsung-m35.svg",
+    },
+    {
+        "name": "Motorola Edge 50 Fusion 5G (8GB/128GB - Marsh Blue)",
+        "original_price": 21999.0,
+        "description": "IP68 underwater protection meets Pantone-validated vegan leather design. Features Snapdragon 7s Gen 2, 144Hz 6.7-inch pOLED display, 50MP Sony LYTIA 700C OIS + 13MP ultrawide macro camera, and 68W TurboPower fast charging.",
+        "category": "Mobile",
+        "image_file": "moto-edge-50.svg",
+    },
+    {
+        "name": "Vivo T3 Pro 5G (8GB/128GB - Sandstone Orange)",
+        "original_price": 23999.0,
+        "description": "Slimmest curved-display powerhouse powered by Snapdragon 7 Gen 3, 6.77-inch 120Hz 4500-nit 3D curved AMOLED screen, 50MP Sony IMX882 OIS camera with 4K video, dual stereo speakers, and 5500mAh battery with 80W FlashCharge.",
+        "category": "Mobile",
+        "image_file": "vivo-t3-pro.svg",
+    },
+    {
+        "name": "iQOO Z9s Pro 5G (8GB/256GB - Luxe Marble)",
+        "original_price": 24999.0,
+        "description": "Segment-leading gaming and photography smartphone featuring Snapdragon 7 Gen 3 (820K+ AnTuTu), 120Hz 3D curved AMOLED display, 50MP Sony IMX882 OIS camera with AI Erase, IP64 dust/splash resistance, and 5500mAh 80W FlashCharge.",
+        "category": "Mobile",
+        "image_file": "iqoo-z9s-pro.svg",
+    },
+    {
+        "name": "Oppo F27 Pro+ 5G (8GB/128GB - Midnight Navy)",
+        "original_price": 27999.0,
+        "description": "India's rugged IP69 + IP68 waterproof and 360-degree Armour Body smartphone with Swiss SGS 5-star drop resistance, 6.7-inch 120Hz 3D curved AMOLED, 64MP AI main camera, and 5000mAh battery with 67W SUPERVOOC charging.",
+        "category": "Mobile",
+        "image_file": "oppo-f27-pro.svg",
+    },
+    {
+        "name": "Oppo Reno 13 Pro 5G (12GB/256GB - Graphite Grey)",
+        "original_price": 49999.0,
+        "description": "Flagship AI portrait master with 50MP 3.5x telephoto portrait lens, 50MP OIS main sensor, MediaTek Dimensity 8350 4nm processor, 120Hz ProXDR AMOLED display, IP69 water resistance, and huge 5800mAh battery with 80W SUPERVOOC.",
+        "category": "Mobile",
+        "image_file": "oppo-reno-13-pro.svg",
+    },
+    {
+        "name": "Vivo V40 Pro 5G ZEISS Edition (12GB/256GB - Ganges Blue)",
+        "original_price": 49999.0,
+        "description": "Co-engineered with ZEISS featuring triple 50MP rear cameras (Main OIS + 50MP 2x Telephoto Portrait + 50MP Ultrawide) and Studio-Quality Aura Light, Dimensity 9200+ flagship chip, 120Hz AMOLED, IP68 rating, and 5500mAh 80W FlashCharge.",
+        "category": "Mobile",
+        "image_file": "vivo-v40-pro.svg",
+    },
+    {
+        "name": "iQOO 13 5G Legend Edition (12GB/256GB - Motorsport White)",
+        "original_price": 54999.0,
+        "description": "Monster flagship powered by Qualcomm Snapdragon 8 Elite + Supercomputing Chip Q2 for 144FPS gaming, 6.82-inch 2K 144Hz LTPO AMOLED display, Monster Halo RGB ring, triple 50MP Sony VCS cameras, and 6000mAh battery with 120W FlashCharge.",
+        "category": "Mobile",
+        "image_file": "iqoo-13.svg",
+    },
+    {
+        "name": "Apple iPhone 15 (128GB - Black)",
+        "original_price": 59900.0,
+        "description": "Features Dynamic Island, color-infused aerospace-grade aluminum and Ceramic Shield glass, 6.1-inch Super Retina XDR OLED display, A16 Bionic chip, 48MP Main camera with 2x Optical-quality Telephoto, USB-C connectivity, and all-day battery life.",
+        "category": "Mobile",
+        "image_file": "iphone-15.svg",
+    },
+    {
+        "name": "Samsung Galaxy S24 5G (8GB/256GB - Titanium Violet)",
+        "original_price": 64999.0,
+        "description": "Compact Galaxy AI flagship with Circle to Search, Live Translate, 6.2-inch Dynamic AMOLED 2X (1-120Hz, 2600 nits), Armor Aluminum frame, 50MP Pro-grade triple camera with 3x optical zoom, IP68 protection, and wireless charging.",
+        "category": "Mobile",
+        "image_file": "samsung-s24.svg",
+    },
+    {
+        "name": "Apple iPhone 16 Pro (128GB - Desert Titanium)",
+        "original_price": 89900.0,
+        "description": "Grade 5 Titanium design powered by the A18 Pro chip and Apple Intelligence. Includes 6.3-inch Super Retina XDR 120Hz ProMotion display, Camera Control button, 48MP Fusion camera with 4K 120fps Dolby Vision video, and MagSafe fast charging.",
+        "category": "Mobile",
+        "image_file": "iphone-16-pro.svg",
+    },
+    {
         "name": "Shockproof Matte Silicone Mobile Back Cover",
         "original_price": 89.0,
         "description": "Engineered with flexible shock-absorbing TPU silicone and a soft anti-fingerprint matte finish. Features reinforced air-cushion bumper corners, raised camera ring bezel to prevent lens scratches, tactile responsive button covers, and slim pocket-friendly grip for everyday drop protection.",
@@ -377,12 +585,17 @@ SAMPLE_PRODUCTS = [
 
 
 def sync_static_images() -> None:
-    """Ensure backend/static/images contains one unique .jpg photo per product."""
+    """Ensure backend/static/images contains one unique photo per product."""
     os.makedirs(STATIC_IMAGES_DIR, exist_ok=True)
     for filename, source_path in PRODUCT_IMAGE_FILES.items():
         dest_path = os.path.join(STATIC_IMAGES_DIR, filename)
         if not os.path.exists(dest_path) and os.path.exists(source_path):
             shutil.copy2(source_path, dest_path)
+
+    for filename, spec in MOBILE_SVG_SPECS.items():
+        dest_path = os.path.join(STATIC_IMAGES_DIR, filename)
+        with open(dest_path, "w", encoding="utf-8") as svg_file:
+            svg_file.write(render_mobile_svg(spec))
 
 
 def seed_products(db: Session) -> None:

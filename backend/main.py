@@ -543,6 +543,10 @@ def list_categories():
 def list_products(
     category: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
+    brand: Optional[str] = Query(default=None),
+    min_price: Optional[float] = Query(default=None, ge=0),
+    max_price: Optional[float] = Query(default=None, ge=0),
+    sort: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ):
     query = db.query(Product)
@@ -550,15 +554,42 @@ def list_products(
     if category and category.strip() and category.strip().lower() != "all":
         query = query.filter(Product.category == category.strip())
 
+    if brand and brand.strip() and brand.strip().lower() != "all":
+        clean_brand = brand.strip()
+        brand_lower = clean_brand.lower()
+        brand_aliases = {
+            "iquee": "iqoo",
+            "moto": "motorola",
+            "apple": "iphone",
+        }
+        normalized_brand = brand_aliases.get(brand_lower, brand_lower)
+        query = query.filter(Product.name.ilike(f"%{normalized_brand}%"))
+
+    if min_price is not None:
+        query = query.filter(Product.price >= min_price)
+
+    if max_price is not None:
+        query = query.filter(Product.price <= max_price)
+
     if search and search.strip():
-        term = f"%{search.strip()}%"
+        raw_search = search.strip()
+        normalized_search = raw_search.lower().replace("iquee", "iqoo")
+        term = f"%{raw_search}%"
+        norm_term = f"%{normalized_search}%"
         query = query.filter(
             or_(
                 Product.name.ilike(term),
                 Product.description.ilike(term),
                 Product.category.ilike(term),
+                Product.name.ilike(norm_term),
+                Product.description.ilike(norm_term),
             )
         )
+
+    if sort == "price_asc":
+        return query.order_by(Product.price.asc(), Product.id.asc()).all()
+    if sort == "price_desc":
+        return query.order_by(Product.price.desc(), Product.id.asc()).all()
 
     return query.order_by(Product.id.asc()).all()
 

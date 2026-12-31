@@ -1,9 +1,38 @@
 import { useEffect, useState } from "react";
-import { Search, ShieldCheck, Tag, Truck, X } from "lucide-react";
+import {
+  ArrowUpDown,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
+  Tag,
+  Truck,
+  X,
+} from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../context/AuthContext";
 import useIndiaGreeting from "../hooks/useIndiaGreeting";
+
+const MOBILE_BRANDS = [
+  "All",
+  "iPhone",
+  "Samsung",
+  "Vivo",
+  "Oppo",
+  "iQOO",
+  "Motorola",
+  "OnePlus",
+];
+
+const BUDGET_PRESETS = [
+  { id: "all", label: "All Budgets", min: "", max: "" },
+  { id: "15k-90k", label: "₹15,000 – ₹90,000", min: "15000", max: "90000" },
+  { id: "under-15k", label: "Under ₹15,000", min: "", max: "14999" },
+  { id: "15k-30k", label: "₹15,000 – ₹30,000", min: "15000", max: "30000" },
+  { id: "30k-50k", label: "₹30,000 – ₹50,000", min: "30000", max: "50000" },
+  { id: "50k-90k", label: "₹50,000 – ₹90,000", min: "50000", max: "90000" },
+];
 
 const DEFAULT_CATEGORIES = [
   "Mobile",
@@ -25,11 +54,34 @@ export default function HomePage() {
   const { text: greetingText, subtitle } = useIndiaGreeting();
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedBrand, setSelectedBrand] = useState("All");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState("");
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState("");
+  const [sortBy, setSortBy] = useState("featured");
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const hasActiveFilters =
+    selectedCategory !== "All" ||
+    selectedBrand !== "All" ||
+    minPrice !== "" ||
+    maxPrice !== "" ||
+    sortBy !== "featured" ||
+    searchQuery.trim() !== "";
+
+  const resetAllFilters = () => {
+    setSelectedCategory("All");
+    setSelectedBrand("All");
+    setMinPrice("");
+    setMaxPrice("");
+    setSortBy("featured");
+    setSearchQuery("");
+  };
 
   useEffect(() => {
     api
@@ -47,9 +99,11 @@ export default function HomePage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery.trim());
+      setDebouncedMinPrice(minPrice.trim());
+      setDebouncedMaxPrice(maxPrice.trim());
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, minPrice, maxPrice]);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +115,18 @@ export default function HomePage() {
         const params = {};
         if (selectedCategory !== "All") {
           params.category = selectedCategory;
+        }
+        if (selectedBrand !== "All") {
+          params.brand = selectedBrand;
+        }
+        if (debouncedMinPrice !== "" && !Number.isNaN(Number(debouncedMinPrice))) {
+          params.min_price = Number(debouncedMinPrice);
+        }
+        if (debouncedMaxPrice !== "" && !Number.isNaN(Number(debouncedMaxPrice))) {
+          params.max_price = Number(debouncedMaxPrice);
+        }
+        if (sortBy !== "featured") {
+          params.sort = sortBy;
         }
         if (debouncedSearch) {
           params.search = debouncedSearch;
@@ -87,7 +153,14 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [selectedCategory, debouncedSearch]);
+  }, [
+    selectedCategory,
+    selectedBrand,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    sortBy,
+    debouncedSearch,
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -158,13 +231,13 @@ export default function HomePage() {
           <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
             Browse by Category
           </h2>
-          {selectedCategory !== "All" && (
+          {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => setSelectedCategory("All")}
+              onClick={resetAllFilters}
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
-              Reset filter
+              Reset all filters
             </button>
           )}
         </div>
@@ -176,7 +249,12 @@ export default function HomePage() {
               <button
                 key={category}
                 type="button"
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => {
+                  setSelectedCategory(category);
+                  if (category !== "Mobile" && category !== "All") {
+                    setSelectedBrand("All");
+                  }
+                }}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   active
                     ? "bg-slate-900 text-white shadow-md shadow-slate-900/15 dark:bg-indigo-600"
@@ -188,6 +266,137 @@ export default function HomePage() {
             );
           })}
         </div>
+
+        {/* Mobile Brand & Budget Filter Panel */}
+        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-4">
+            {/* Mobile Brand Chips */}
+            {(selectedCategory === "All" || selectedCategory === "Mobile") && (
+              <div>
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <Smartphone className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>Mobile Brand Filter</span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {MOBILE_BRANDS.map((brand) => {
+                    const active = selectedBrand === brand;
+                    return (
+                      <button
+                        key={brand}
+                        type="button"
+                        onClick={() => {
+                          setSelectedBrand(brand);
+                          if (brand !== "All") {
+                            setSelectedCategory("Mobile");
+                          }
+                        }}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                          active
+                            ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/25"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        }`}
+                      >
+                        {brand === "All" ? "All Brands" : brand}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Budget Range & Sort Controls */}
+            <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>Budget Filter (₹15,000 – ₹90,000 &amp; More)</span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {BUDGET_PRESETS.map((preset) => {
+                    const active =
+                      minPrice === preset.min && maxPrice === preset.max;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setMinPrice(preset.min);
+                          setMaxPrice(preset.max);
+                        }}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "bg-emerald-600 text-white shadow-sm"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Min / Max + Price Sort */}
+              <div className="flex flex-wrap items-end gap-2.5">
+                <div>
+                  <label
+                    htmlFor="filter-min-price"
+                    className="block text-[11px] font-semibold text-slate-500"
+                  >
+                    Min ₹
+                  </label>
+                  <input
+                    id="filter-min-price"
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder="15000"
+                    className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="filter-max-price"
+                    className="block text-[11px] font-semibold text-slate-500"
+                  >
+                    Max ₹
+                  </label>
+                  <input
+                    id="filter-max-price"
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder="90000"
+                    className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="filter-sort"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-slate-500"
+                  >
+                    <ArrowUpDown className="h-3 w-3" />
+                    Sort Price
+                  </label>
+                  <select
+                    id="filter-sort"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="mt-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Product Grid */}
@@ -195,6 +404,7 @@ export default function HomePage() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900">
             {selectedCategory === "All" ? "All Products" : selectedCategory}
+            {selectedBrand !== "All" ? ` • ${selectedBrand}` : ""}
           </h2>
           {!loading && !error && (
             <span className="text-sm text-slate-500">
@@ -233,10 +443,7 @@ export default function HomePage() {
             </p>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategory("All");
-                setSearchQuery("");
-              }}
+              onClick={resetAllFilters}
               className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
             >
               Show All Products
