@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail, ShoppingBag } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
+import {
+  NewYear2027AmbientCanvas,
+  triggerCelebrate2027,
+} from "../components/NewYear2027Fireworks";
+import NewYear2027Visual from "../components/NewYear2027Visual";
 import { useAuth } from "../context/AuthContext";
 import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
@@ -25,6 +30,11 @@ export default function LoginPage() {
 
     try {
       const loggedInUser = await login({ email: email.trim(), password });
+      triggerCelebrate2027({
+        title: "Happy New Year 2027!",
+        subtitle: `Welcome back, ${loggedInUser?.full_name || "Shopper"}!`,
+        badge: "2027 LOGIN",
+      });
       if (loggedInUser?.role === "admin") {
         navigate("/admin", { replace: true });
       } else {
@@ -38,8 +48,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-500/10">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
+      <NewYear2027AmbientCanvas />
+      <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-200 bg-white/95 p-8 shadow-xl shadow-indigo-500/10 backdrop-blur">
+        <NewYear2027Visual variant="login" />
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
             <ShoppingBag className="h-6 w-6 text-amber-300" />

@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Lock, Mail, ShieldCheck } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
+import {
+  NewYear2027AmbientCanvas,
+  triggerCelebrate2027,
+} from "../components/NewYear2027Fireworks";
+import NewYear2027Visual from "../components/NewYear2027Visual";
 import { useAuth } from "../context/AuthContext";
 
 export default function AdminLoginPage() {
@@ -25,6 +30,11 @@ export default function AdminLoginPage() {
         setError("Access denied. Only Admin accounts can sign in here.");
         return;
       }
+      triggerCelebrate2027({
+        title: "Admin Portal 2027!",
+        subtitle: "Live buyer analytics & orders unlocked.",
+        badge: "2027 ADMIN",
+      });
       navigate("/admin", { replace: true });
     } catch (err) {
       setError(
@@ -36,8 +46,10 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/10">
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
+      <NewYear2027AmbientCanvas />
+      <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-200 bg-white/95 p-8 shadow-xl shadow-slate-900/10 backdrop-blur">
+        <NewYear2027Visual variant="admin" />
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md">
             <ShieldCheck className="h-6 w-6 text-indigo-400" />

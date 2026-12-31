@@ -75,3 +75,49 @@ html.dark select {
 html.dark input::placeholder {
   color: #64748b;
 }
+
+@keyframes shimmer2027 {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes floatSlow2027 {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes celebrationToastIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1);
+  }
+}
+
+.animate-shimmer-2027 {
+  background-size: 200% 200%;
+  animation: shimmer2027 3.2s ease infinite;
+}
+
+.animate-float-2027 {
+  animation: floatSlow2027 2.8s ease-in-out infinite;
+}
+
+.animate-toast-2027 {
+  animation: celebrationToastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
