@@ -1,3 +1,4 @@
+import importlib.util
 import os
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -35,9 +36,34 @@ _load_local_env_files()
 
 DEFAULT_SQLITE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'shopkart.db')}"
 
-DATABASE_URL = os.environ.get("DATABASE_URL", DEFAULT_SQLITE_URL)
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+def _normalize_database_url(raw_url: str) -> str:
+    """Normalize PostgreSQL URL schemes and select an installed psycopg driver."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql://", 1)
+    if url.startswith("postgresql://"):
+        if importlib.util.find_spec("psycopg") is not None:
+            return url.replace("postgresql://", "postgresql+psycopg://", 1)
+        if importlib.util.find_spec("psycopg2") is not None:
+            return url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    elif (
+        url.startswith("postgresql+psycopg://")
+        and importlib.util.find_spec("psycopg") is None
+        and importlib.util.find_spec("psycopg2") is not None
+    ):
+        return url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
+    elif (
+        url.startswith("postgresql+psycopg2://")
+        and importlib.util.find_spec("psycopg2") is None
+        and importlib.util.find_spec("psycopg") is not None
+    ):
+        return url.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+    return url
+
+
+DATABASE_URL = _normalize_database_url(
+    (os.environ.get("DATABASE_URL") or "").strip() or DEFAULT_SQLITE_URL
+)
 
 connect_args = (
     {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
