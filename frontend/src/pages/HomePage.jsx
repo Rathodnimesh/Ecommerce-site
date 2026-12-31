@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, Sparkles, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../context/AuthContext";
@@ -22,7 +22,7 @@ const DEFAULT_CATEGORIES = [
 
 export default function HomePage() {
   const { user } = useAuth();
-  const { text: greetingText, emoji: greetingEmoji, indiaTime } = useIndiaGreeting();
+  const { text: greetingText, subtitle } = useIndiaGreeting();
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -94,21 +94,18 @@ export default function HomePage() {
       {/* Hero Banner & Search */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 px-6 py-10 text-white shadow-lg sm:px-10">
         <div className="max-w-2xl">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1 text-xs font-bold text-white backdrop-blur">
-              {greetingEmoji} {greetingText}
-              {user?.full_name ? `, ${user.full_name}` : ""}! • {indiaTime} IST
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-100 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              Cash on Delivery on All Items • Fast Delivery ₹199 • 10% OFF Cart Total
-            </span>
+          <div className="mb-3">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">
+              {greetingText}
+              {user?.full_name ? `, ${user.full_name}` : ""}
+            </p>
+            <p className="mt-1 text-sm text-indigo-100/90">{subtitle}</p>
           </div>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
             Everything you need, delivered to your doorstep.
           </h1>
           <p className="mt-2 text-sm text-indigo-100 sm:text-base">
-            Explore electronics, fashion, sports gear, stationery, and furniture at honest INR prices.
+            Cash on Delivery on All Items • Fast Delivery ₹199 • 10% OFF Cart Total
           </p>
 
           {/* Search Bar */}

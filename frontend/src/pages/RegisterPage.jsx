@@ -7,7 +7,7 @@ import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const { text: greetingText, emoji: greetingEmoji, indiaTime } = useIndiaGreeting();
+  const { text: greetingText } = useIndiaGreeting();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
@@ -69,11 +69,11 @@ export default function RegisterPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <p className="mt-4 inline-block rounded-full bg-fuchsia-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-fuchsia-700">
-            {greetingEmoji} {greetingText}! • {indiaTime} IST
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-fuchsia-600">
+            {greetingText}
           </p>
-          <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
-            Create Buyer Account
+          <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900">
+            Create Your Account
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Join{" "}

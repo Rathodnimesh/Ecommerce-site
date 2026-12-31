@@ -61,15 +61,31 @@ export function getIndiaGreeting() {
   const hour = Number(hourPart) % 24;
 
   if (hour >= 5 && hour < 12) {
-    return { text: "Good Morning", emoji: "☀️" };
+    return {
+      text: "Good Morning",
+      period: "morning",
+      subtitle: "Fresh arrivals and everyday essentials to start your day.",
+    };
   }
   if (hour >= 12 && hour < 17) {
-    return { text: "Good Afternoon", emoji: "🌤️" };
+    return {
+      text: "Good Afternoon",
+      period: "afternoon",
+      subtitle: "Curated collections selected for your afternoon.",
+    };
   }
   if (hour >= 17 && hour < 21) {
-    return { text: "Good Evening", emoji: "🌆" };
+    return {
+      text: "Good Evening",
+      period: "evening",
+      subtitle: "Unwind and explore tonight's signature collection.",
+    };
   }
-  return { text: "Good Night", emoji: "🌙" };
+  return {
+    text: "Good Night",
+    period: "night",
+    subtitle: "Shop effortlessly at your own pace tonight.",
+  };
 }
 
 export function getIndiaTimeFormatted() {
