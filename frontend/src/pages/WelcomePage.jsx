@@ -9,8 +9,10 @@ import {
   Truck,
   UserPlus,
 } from "lucide-react";
+import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function WelcomePage() {
+  const { text: greetingText, emoji: greetingEmoji, indiaTime } = useIndiaGreeting();
   return (
     <div className="relative overflow-hidden">
       {/* Subtle Decorative Gradient Blobs */}
@@ -21,10 +23,10 @@ export default function WelcomePage() {
         {/* Stylish Welcome Card */}
         <div className="w-full rounded-3xl border border-slate-200/80 bg-white/90 p-8 shadow-xl shadow-indigo-500/10 backdrop-blur sm:p-12">
           <div className="mx-auto max-w-2xl text-center">
-            {/* Animated Brand & Welcome Pill */}
+            {/* Animated Brand & India IST Greeting Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-indigo-700 shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-fuchsia-600" />
-              Welcome to ShopKart
+              Welcome to ShopKart • {indiaTime} IST
             </div>
 
             {/* Stylish Brand Icon */}
@@ -32,9 +34,9 @@ export default function WelcomePage() {
               <ShoppingBag className="h-8 w-8" />
             </div>
 
-            {/* Stylish Welcome User Headline */}
+            {/* Dynamic IST Greeting Headline */}
             <h1 className="mt-6 text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
-              Welcome,{" "}
+              {greetingEmoji} {greetingText},{" "}
               <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent">
                 User!
               </span>

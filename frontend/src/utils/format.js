@@ -50,3 +50,33 @@ export function getFallbackImage(category = "Product", title = "") {
 
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
+
+export function getIndiaGreeting() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    hour12: false,
+  }).formatToParts(new Date());
+  const hourPart = parts.find((p) => p.type === "hour")?.value ?? "12";
+  const hour = Number(hourPart) % 24;
+
+  if (hour >= 5 && hour < 12) {
+    return { text: "Good Morning", emoji: "☀️" };
+  }
+  if (hour >= 12 && hour < 17) {
+    return { text: "Good Afternoon", emoji: "🌤️" };
+  }
+  if (hour >= 17 && hour < 21) {
+    return { text: "Good Evening", emoji: "🌆" };
+  }
+  return { text: "Good Night", emoji: "🌙" };
+}
+
+export function getIndiaTimeFormatted() {
+  return new Date().toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}

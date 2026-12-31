@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail, ShoppingBag } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { text: greetingText, emoji: greetingEmoji, indiaTime } = useIndiaGreeting();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
@@ -42,8 +44,8 @@ export default function LoginPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <p className="mt-4 inline-block rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
-            Welcome, User!
+          <p className="mt-4 inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700">
+            {greetingEmoji} {greetingText}! • {indiaTime} IST
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
             Buyer Login
