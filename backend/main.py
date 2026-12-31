@@ -1,8 +1,9 @@
 import os
 from contextlib import asynccontextmanager
-from typing import List, Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import or_
@@ -15,7 +16,14 @@ from auth import (
     hash_password,
     verify_password,
 )
-from database import Base, SessionLocal, engine, ensure_schema_columns, get_db
+from database import (
+    DATABASE_URL,
+    Base,
+    SessionLocal,
+    engine,
+    ensure_schema_columns,
+    get_db,
+)
 from models import CartItem, LoginLog, Order, OrderItem, Product, User, utc_now
 from schemas import (
     AdminCartItemSummary,
@@ -126,7 +134,16 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "message": "ShopKart API is running"}
+    db_type = (
+        "PostgreSQL (Permanent)"
+        if not DATABASE_URL.startswith("sqlite")
+        else "SQLite (Local)"
+    )
+    return {
+        "status": "ok",
+        "message": "ShopKart API is running",
+        "database": db_type,
+    }
 
 
 # ===========================
@@ -305,11 +322,213 @@ def admin_full_overview(
             )
         )
 
+    is_persistent = not DATABASE_URL.startswith("sqlite")
+    db_mode = "PostgreSQL (Permanent)" if is_persistent else "SQLite (Local File)"
+
     return AdminOverviewOut(
+        database_mode=db_mode,
+        is_persistent_db=is_persistent,
         users=users_out,
         login_logs=[LoginLogOut.model_validate(l) for l in all_logs],
         orders=[OrderOut.model_validate(o) for o in all_orders],
     )
+
+
+@app.get("/api/admin/export")
+def admin_export_backup(
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Export all buyers, login logs, and orders as JSON backup (Admin only)."""
+    buyers = (
+        db.query(User)
+        .options(
+            selectinload(User.orders).selectinload(Order.items),
+            selectinload(User.login_logs),
+        )
+        .filter(User.role != "admin")
+        .order_by(User.id.asc())
+        .all()
+    )
+
+    exported_users = []
+    for u in buyers:
+        exported_users.append(
+            {
+                "full_name": u.full_name,
+                "email": u.email,
+                "password_hash": u.password_hash,
+                "phone_number": u.phone_number,
+                "role": u.role,
+                "login_count": u.login_count or 0,
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+                "last_login_at": (
+                    u.last_login_at.isoformat() if u.last_login_at else None
+                ),
+                "login_logs": [
+                    {
+                        "ip_address": l.ip_address,
+                        "user_agent": l.user_agent,
+                        "logged_in_at": (
+                            l.logged_in_at.isoformat() if l.logged_in_at else None
+                        ),
+                    }
+                    for l in u.login_logs
+                ],
+                "orders": [
+                    {
+                        "total_amount": o.total_amount,
+                        "discount_amount": o.discount_amount,
+                        "delivery_type": o.delivery_type,
+                        "delivery_charge": o.delivery_charge,
+                        "payment_method": o.payment_method,
+                        "payment_summary": o.payment_summary,
+                        "status": o.status,
+                        "delivery_full_name": o.delivery_full_name,
+                        "delivery_mobile_number": o.delivery_mobile_number,
+                        "delivery_street_address": o.delivery_street_address,
+                        "delivery_city": o.delivery_city,
+                        "delivery_state": o.delivery_state,
+                        "delivery_pincode": o.delivery_pincode,
+                        "created_at": o.created_at.isoformat() if o.created_at else None,
+                        "items": [
+                            {
+                                "product_name": i.product_name,
+                                "product_price": i.product_price,
+                                "product_image_url": i.product_image_url,
+                                "quantity": i.quantity,
+                            }
+                            for i in o.items
+                        ],
+                    }
+                    for o in u.orders
+                ],
+            }
+        )
+
+    return {"version": 1, "exported_at": utc_now().isoformat(), "users": exported_users}
+
+
+@app.post("/api/admin/import")
+def admin_import_backup(
+    payload: Dict[str, Any] = Body(...),
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Import buyers, login logs, and orders from a JSON backup without duplicating existing emails."""
+    users_data = payload.get("users")
+    if not isinstance(users_data, list):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid backup file format.",
+        )
+
+    def parse_dt(val):
+        if not val:
+            return None
+        try:
+            return datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+
+    imported_users = 0
+    imported_orders = 0
+
+    for item in users_data:
+        email = str(item.get("email", "")).strip().lower()
+        if not email:
+            continue
+
+        user = db.query(User).filter(User.email == email).first()
+        if not user:
+            user = User(
+                full_name=str(item.get("full_name", "Buyer")),
+                email=email,
+                password_hash=str(
+                    item.get("password_hash") or hash_password("ShopKart@123")
+                ),
+                phone_number=str(item.get("phone_number", "0000000000")),
+                role="buyer",
+                login_count=int(item.get("login_count") or 0),
+                created_at=parse_dt(item.get("created_at")) or utc_now(),
+                last_login_at=parse_dt(item.get("last_login_at")),
+            )
+            db.add(user)
+            db.flush()
+            imported_users += 1
+
+            for log in item.get("login_logs", []):
+                db.add(
+                    LoginLog(
+                        user_id=user.id,
+                        full_name=user.full_name,
+                        email=user.email,
+                        phone_number=user.phone_number,
+                        ip_address=str(log.get("ip_address", "imported"))[:64],
+                        user_agent=str(log.get("user_agent", ""))[:250],
+                        logged_in_at=parse_dt(log.get("logged_in_at")) or utc_now(),
+                    )
+                )
+
+        existing_order_sigs = {
+            (
+                o.total_amount,
+                o.created_at.isoformat() if o.created_at else "",
+            )
+            for o in db.query(Order).filter(Order.user_id == user.id).all()
+        }
+
+        for ord_item in item.get("orders", []):
+            created_dt = parse_dt(ord_item.get("created_at")) or utc_now()
+            total_amt = float(ord_item.get("total_amount", 0))
+            if (total_amt, created_dt.isoformat()) in existing_order_sigs:
+                continue
+
+            new_order = Order(
+                user_id=user.id,
+                total_amount=total_amt,
+                discount_amount=float(ord_item.get("discount_amount", 0)),
+                delivery_type=str(ord_item.get("delivery_type", "Fast Delivery")),
+                delivery_charge=float(ord_item.get("delivery_charge", 0)),
+                payment_method=str(ord_item.get("payment_method", "COD")),
+                payment_summary=str(ord_item.get("payment_summary", "Cash on Delivery")),
+                status=str(ord_item.get("status", "Confirmed")),
+                delivery_full_name=str(
+                    ord_item.get("delivery_full_name", user.full_name)
+                ),
+                delivery_mobile_number=str(
+                    ord_item.get("delivery_mobile_number", user.phone_number)
+                ),
+                delivery_street_address=str(
+                    ord_item.get("delivery_street_address", "Imported Address")
+                ),
+                delivery_city=str(ord_item.get("delivery_city", "")),
+                delivery_state=str(ord_item.get("delivery_state", "")),
+                delivery_pincode=str(ord_item.get("delivery_pincode", "000000")),
+                created_at=created_dt,
+            )
+            db.add(new_order)
+            db.flush()
+
+            for line in ord_item.get("items", []):
+                db.add(
+                    OrderItem(
+                        order_id=new_order.id,
+                        product_id=None,
+                        product_name=str(line.get("product_name", "Item")),
+                        product_price=float(line.get("product_price", 0)),
+                        product_image_url=str(line.get("product_image_url", "")),
+                        quantity=int(line.get("quantity", 1)),
+                    )
+                )
+            imported_orders += 1
+
+    db.commit()
+    return {
+        "status": "ok",
+        "imported_users": imported_users,
+        "imported_orders": imported_orders,
+    }
 
 
 # ===========================

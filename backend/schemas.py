@@ -302,6 +302,8 @@ class AdminUserDetailOut(BaseModel):
 
 
 class AdminOverviewOut(BaseModel):
+    database_mode: str
+    is_persistent_db: bool
     users: List[AdminUserDetailOut]
     login_logs: List[LoginLogOut]
     orders: List[OrderOut]

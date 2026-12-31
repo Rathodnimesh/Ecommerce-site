@@ -3,6 +3,36 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(BASE_DIR)
+
+
+def _load_local_env_files() -> None:
+    """Load .env / .env.local variables without overriding real environment variables."""
+    candidates = [
+        os.path.join(BASE_DIR, ".env.local"),
+        os.path.join(BASE_DIR, ".env"),
+        os.path.join(ROOT_DIR, ".env.local"),
+        os.path.join(ROOT_DIR, ".env"),
+    ]
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        with open(path, "r", encoding="utf-8") as env_file:
+            for raw_line in env_file:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                if key.startswith("export "):
+                    key = key[7:].strip()
+                value = value.strip().strip('"').strip("'")
+                if key:
+                    os.environ.setdefault(key, value)
+
+
+_load_local_env_files()
+
 DEFAULT_SQLITE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'shopkart.db')}"
 
 DATABASE_URL = os.environ.get("DATABASE_URL", DEFAULT_SQLITE_URL)
@@ -13,7 +43,12 @@ connect_args = (
     {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 )
 
-engine = create_engine(DATABASE_URL, connect_args=connect_args)
+engine = create_engine(
+    DATABASE_URL,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_recycle=300,
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -38,7 +73,7 @@ def ensure_schema_columns() -> None:
             )
         if "last_login_at" not in user_cols:
             alter_statements.append(
-                "ALTER TABLE users ADD COLUMN last_login_at DATETIME"
+                "ALTER TABLE users ADD COLUMN last_login_at TIMESTAMP"
             )
 
     if "products" in table_names:

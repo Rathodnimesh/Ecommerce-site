@@ -14,7 +14,7 @@ from models import User
 
 JWT_SECRET = os.environ.get("JWT_SECRET", "shopkart-dev-secret-key-change-in-prod")
 JWT_ALGORITHM = "HS256"
-JWT_EXPIRY_HOURS = 72
+JWT_EXPIRY_HOURS = 24 * 30  # 30 days long-term session
 
 security = HTTPBearer(auto_error=False)
 

@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   Database,
+  Download,
   Eye,
   IndianRupee,
   MapPin,
@@ -10,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingCart,
+  Upload,
   Users,
   X,
 } from "lucide-react";
@@ -20,12 +23,16 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
   const [loginLogs, setLoginLogs] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [databaseMode, setDatabaseMode] = useState("");
+  const [isPersistentDb, setIsPersistentDb] = useState(true);
   const [activeTab, setActiveTab] = useState("users");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [backupMsg, setBackupMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const fileInputRef = useRef(null);
 
   const fetchAdminData = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -35,6 +42,8 @@ export default function AdminDashboardPage() {
       setUsers(res.data.users || []);
       setLoginLogs(res.data.login_logs || []);
       setOrders(res.data.orders || []);
+      setDatabaseMode(res.data.database_mode || "");
+      setIsPersistentDb(Boolean(res.data.is_persistent_db));
       setLastSyncedAt(new Date());
     } catch (err) {
       if (!silent) {
@@ -42,6 +51,45 @@ export default function AdminDashboardPage() {
       }
     } finally {
       if (!silent) setLoading(false);
+    }
+  };
+
+  const handleExportBackup = async () => {
+    setError("");
+    setBackupMsg("");
+    try {
+      const res = await api.get("/api/admin/export");
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `shopkart-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setBackupMsg("Backup JSON downloaded successfully.");
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to export backup."));
+    }
+  };
+
+  const handleImportBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setBackupMsg("");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await api.post("/api/admin/import", parsed);
+      setBackupMsg(
+        `Restored ${res.data.imported_users} user(s) and ${res.data.imported_orders} order(s).`
+      );
+      await fetchAdminData(false);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to import backup JSON."));
     }
   };
 
@@ -134,6 +182,33 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
+            onClick={handleExportBackup}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            title="Download all users & orders as JSON"
+          >
+            <Download className="h-4 w-4 text-indigo-600" />
+            Export Backup
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            title="Import users & orders from JSON backup"
+          >
+            <Upload className="h-4 w-4 text-emerald-600" />
+            Import Backup
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportBackup}
+            className="hidden"
+          />
+
+          <button
+            type="button"
             onClick={() => fetchAdminData(false)}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
@@ -142,6 +217,36 @@ export default function AdminDashboardPage() {
           </button>
         </div>
       </div>
+
+      {!loading && databaseMode && (
+        <div
+          className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+            isPersistentDb
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-amber-200 bg-amber-50 text-amber-900"
+          }`}
+        >
+          <div className="flex items-start gap-2">
+            {isPersistentDb ? (
+              <Database className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            )}
+            <span>
+              <strong>Database Mode: {databaseMode}.</strong>{" "}
+              {isPersistentDb
+                ? "Your user accounts and orders are stored permanently and will not be deleted on restarts."
+                : "On Render Free Tier, SQLite resets whenever the server sleeps or redeploys. Set DATABASE_URL (free PostgreSQL on Neon.tech) in Render Environment to make data permanent, or use Export/Import Backup."}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {backupMsg && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
+          {backupMsg}
+        </div>
+      )}
 
       {error && (
         <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
