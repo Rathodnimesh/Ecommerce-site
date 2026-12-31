@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search, ShieldCheck, Tag, Truck, X } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../context/AuthContext";
@@ -91,32 +91,52 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Hero Banner & Search */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 px-6 py-10 text-white shadow-lg sm:px-10">
-        <div className="max-w-2xl">
+      {/* Flagship Hero Banner & Search */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-800 px-6 py-10 text-white shadow-xl shadow-indigo-950/20 sm:px-12 sm:py-12">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-indigo-500/25 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-16 h-48 w-48 rounded-full bg-amber-400/10 blur-3xl" />
+
+        <div className="relative max-w-2xl">
           <div className="mb-3">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">
+            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">
               {greetingText}
               {user?.full_name ? `, ${user.full_name}` : ""}
             </p>
-            <p className="mt-1 text-sm text-indigo-100/90">{subtitle}</p>
+            <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
           </div>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Everything you need, delivered to your doorstep.
+
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[2.6rem] lg:leading-[1.15]">
+            Everything you need,{" "}
+            <span className="bg-gradient-to-r from-amber-300 via-amber-200 to-yellow-200 bg-clip-text text-transparent">
+              delivered fast.
+            </span>
           </h1>
-          <p className="mt-2 text-sm text-indigo-100 sm:text-base">
-            Cash on Delivery on All Items • Fast Delivery ₹199 • 10% OFF Cart Total
-          </p>
+
+          {/* Highlighted Brand Benefits Pills */}
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-emerald-300 ring-1 ring-white/15 backdrop-blur">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              COD on All Items
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-amber-200 ring-1 ring-white/15 backdrop-blur">
+              <Tag className="h-3.5 w-3.5" />
+              Flat 10% OFF Cart Total
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-indigo-200 ring-1 ring-white/15 backdrop-blur">
+              <Truck className="h-3.5 w-3.5" />
+              Express Delivery ₹199
+            </span>
+          </div>
 
           {/* Search Bar */}
-          <div className="mt-6 flex items-center rounded-2xl bg-white p-1.5 shadow-md">
+          <div className="mt-6 flex items-center rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-white/20">
             <Search className="ml-3 h-5 w-5 shrink-0 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search mobiles, headphones, cricket kits, laptops..."
-              className="w-full bg-transparent px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+              className="w-full bg-transparent px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -157,10 +177,10 @@ export default function HomePage() {
                 key={category}
                 type="button"
                 onClick={() => setSelectedCategory(category)}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   active
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700"
+                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/15"
+                    : "border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700"
                 }`}
               >
                 {category}

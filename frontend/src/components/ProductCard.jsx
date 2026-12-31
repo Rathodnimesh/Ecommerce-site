@@ -31,7 +31,7 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-950/5">
       {/* Single Unique 360° Product Photo */}
       <div className="relative">
         <Photo360Viewer
@@ -42,12 +42,12 @@ export default function ProductCard({ product }) {
           onExpand={openDetails}
         />
 
-        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
+        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-indigo-700 shadow-sm ring-1 ring-slate-200/60 backdrop-blur">
           {product.category}
         </span>
 
         {inCartQty > 0 && (
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
             {inCartQty} in cart
           </span>
         )}
@@ -58,7 +58,7 @@ export default function ProductCard({ product }) {
         onClick={openDetails}
         className="flex flex-1 cursor-pointer flex-col p-4"
       >
-        <h3 className="line-clamp-2 text-base font-semibold text-slate-900 transition group-hover:text-indigo-700">
+        <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 transition group-hover:text-indigo-700">
           {product.name}
         </h3>
         <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-slate-500">
@@ -67,11 +67,12 @@ export default function ProductCard({ product }) {
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div>
-            <p className="text-lg font-bold text-slate-900">
+            <p className="text-xl font-extrabold tracking-tight text-slate-900">
               {formatINR(product.price)}
             </p>
-            <p className="text-[11px] font-medium text-emerald-600">
-              Cash on Delivery Available
+            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              COD Available
             </p>
           </div>
 
@@ -79,10 +80,10 @@ export default function ProductCard({ product }) {
             type="button"
             onClick={handleAdd}
             disabled={adding}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold shadow-sm transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold shadow-sm transition ${
               justAdded
                 ? "bg-emerald-600 text-white"
-                : "bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.98]"
+                : "bg-slate-900 text-white hover:bg-indigo-600 active:scale-[0.98]"
             } disabled:opacity-60`}
           >
             {justAdded ? (

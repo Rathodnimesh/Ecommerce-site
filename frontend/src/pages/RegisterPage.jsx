@@ -66,14 +66,17 @@ export default function RegisterPage() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-500/10">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-md shadow-indigo-500/20">
-            <ShoppingBag className="h-6 w-6" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
+            <ShoppingBag className="h-6 w-6 text-amber-300" />
           </div>
-          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-fuchsia-600">
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.22em] text-indigo-600">
             {greetingText}
           </p>
           <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900">
-            Create Your Account
+            Join{" "}
+            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              ShopKart
+            </span>
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Join{" "}
@@ -181,7 +184,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60"
+            className="w-full rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60"
           >
             {submitting ? "Creating account..." : "Create Account / Register"}
           </button>

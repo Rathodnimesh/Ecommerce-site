@@ -102,8 +102,40 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
-            <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-              ShopKart Online Shopping • Built with React, Tailwind CSS, FastAPI & SQLite
+            <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
+              <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3 sm:px-6 lg:px-8">
+                <div>
+                  <p className="text-lg font-extrabold tracking-tight text-white">
+                    Shop<span className="text-indigo-400">Kart</span>
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                    Your trusted everyday marketplace for electronics, fashion,
+                    sports, stationery, and workspace essentials across India.
+                  </p>
+                </div>
+                <div className="text-xs">
+                  <p className="font-bold uppercase tracking-wider text-white">
+                    Payment Options
+                  </p>
+                  <p className="mt-2 text-slate-400">
+                    Cash on Delivery (All Items) • UPI (GPay, PhonePe, Paytm &amp;
+                    More) • Debit Card
+                  </p>
+                </div>
+                <div className="text-xs">
+                  <p className="font-bold uppercase tracking-wider text-white">
+                    Delivery &amp; Offers
+                  </p>
+                  <p className="mt-2 text-slate-400">
+                    Flat 10% OFF on Cart Subtotal • Express 1–2 Day Delivery at
+                    ₹199 • Free Standard Shipping
+                  </p>
+                </div>
+              </div>
+              <div className="border-t border-slate-800 py-3.5 text-center text-[11px] text-slate-500">
+                © {new Date().getFullYear()} ShopKart Online Shopping • All
+                Rights Reserved
+              </div>
             </footer>
           </div>
         </CartProvider>
