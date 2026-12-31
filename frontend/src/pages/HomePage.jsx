@@ -129,14 +129,14 @@ export default function HomePage() {
           </div>
 
           {/* Search Bar */}
-          <div className="mt-6 flex items-center rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-white/20">
+          <div className="mt-6 flex items-center rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-white/20 dark:bg-slate-900 dark:ring-slate-700">
             <Search className="ml-3 h-5 w-5 shrink-0 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search mobiles, headphones, cricket kits, laptops..."
-              className="w-full bg-transparent px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+              className="w-full bg-transparent px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none dark:text-white"
             />
             {searchQuery && (
               <button
@@ -179,8 +179,8 @@ export default function HomePage() {
                 onClick={() => setSelectedCategory(category)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   active
-                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/15"
-                    : "border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700"
+                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/15 dark:bg-indigo-600"
+                    : "border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-500"
                 }`}
               >
                 {category}

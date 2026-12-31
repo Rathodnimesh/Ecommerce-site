@@ -14,7 +14,7 @@ export default function WelcomePage() {
   const { text: greetingText, subtitle } = useIndiaGreeting();
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/30 to-slate-50">
+    <div className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/30 to-slate-50 dark:from-slate-950 dark:via-indigo-950/20 dark:to-slate-950">
       {/* Subtle Ambient Brand Glow */}
       <div className="pointer-events-none absolute -left-28 -top-24 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-28 top-12 h-96 w-96 rounded-full bg-violet-500/15 blur-3xl" />
@@ -86,7 +86,7 @@ export default function WelcomePage() {
 
           {/* Value Proposition Cards */}
           <div className="mt-12 grid grid-cols-1 gap-4 border-t border-slate-100 pt-8 sm:grid-cols-3">
-            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-5 text-center">
+            <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-5 text-center dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
                 <Tag className="h-5 w-5" />
               </div>
@@ -99,7 +99,7 @@ export default function WelcomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 to-white p-5 text-center">
+            <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 to-white p-5 text-center dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
                 <Truck className="h-5 w-5" />
               </div>
@@ -111,7 +111,7 @@ export default function WelcomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 to-white p-5 text-center">
+            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/70 to-white p-5 text-center dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
                 <ShieldCheck className="h-5 w-5" />
               </div>

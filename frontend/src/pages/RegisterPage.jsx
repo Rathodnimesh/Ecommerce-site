@@ -184,7 +184,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60"
+            className="w-full rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60 dark:from-indigo-600 dark:via-indigo-600 dark:to-violet-600"
           >
             {submitting ? "Creating account..." : "Create Account / Register"}
           </button>

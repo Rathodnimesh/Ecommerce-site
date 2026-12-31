@@ -106,7 +106,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 disabled:opacity-60"
+            className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
             {submitting ? "Verifying Admin..." : "Login as Admin"}
           </button>

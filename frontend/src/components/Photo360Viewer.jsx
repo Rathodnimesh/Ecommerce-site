@@ -66,7 +66,7 @@ export default function Photo360Viewer({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => setIsDragging(false)}
-      className={`relative aspect-[4/3] w-full select-none overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200/70 ${
+      className={`relative aspect-[4/3] w-full select-none overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200/70 dark:from-slate-800 dark:to-slate-900 ${
         isDragging ? "cursor-grabbing" : "cursor-pointer"
       }`}
       title="Click for full product info, or drag for 360° view"

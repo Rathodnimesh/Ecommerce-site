@@ -435,7 +435,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedUserId(u.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600"
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           View All Data

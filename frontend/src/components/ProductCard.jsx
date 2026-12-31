@@ -83,7 +83,7 @@ export default function ProductCard({ product }) {
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold shadow-sm transition ${
               justAdded
                 ? "bg-emerald-600 text-white"
-                : "bg-slate-900 text-white hover:bg-indigo-600 active:scale-[0.98]"
+                : "bg-slate-900 text-white hover:bg-indigo-600 active:scale-[0.98] dark:bg-indigo-600 dark:hover:bg-indigo-500"
             } disabled:opacity-60`}
           >
             {justAdded ? (

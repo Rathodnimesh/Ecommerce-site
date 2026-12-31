@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute, { AdminRoute } from "./components/ProtectedRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import CartPage from "./pages/CartPage";
@@ -33,9 +34,10 @@ function EntryRoute() {
 export default function App() {
   return (
     <HashRouter>
-      <AuthProvider>
-        <CartProvider>
-          <div className="flex min-h-screen flex-col bg-slate-50">
+      <ThemeProvider>
+        <AuthProvider>
+          <CartProvider>
+            <div className="flex min-h-screen flex-col bg-slate-50 transition-colors dark:bg-slate-950">
             <Navbar />
             <main className="flex-1">
               <Routes>
@@ -138,8 +140,9 @@ export default function App() {
               </div>
             </footer>
           </div>
-        </CartProvider>
-      </AuthProvider>
+          </CartProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </HashRouter>
   );
 }
