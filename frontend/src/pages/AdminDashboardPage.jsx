@@ -19,14 +19,107 @@ import {
 import api, { extractErrorMessage } from "../api/client";
 import { formatDate, formatINR } from "../utils/format";
 
-const ORDER_STATUSES = [
+const ORDER_PROGRESS_STEPS = [
   "Order Placed",
   "Packed",
   "Shipped",
   "Out for Delivery",
   "Delivered",
-  "Cancelled",
 ];
+
+const ORDER_STATUSES = [...ORDER_PROGRESS_STEPS, "Cancelled"];
+
+function getNextOrderStatus(currentStatus) {
+  const normalized =
+    !currentStatus || currentStatus === "Confirmed"
+      ? "Order Placed"
+      : currentStatus;
+  const idx = ORDER_PROGRESS_STEPS.indexOf(normalized);
+  if (idx >= 0 && idx < ORDER_PROGRESS_STEPS.length - 1) {
+    return ORDER_PROGRESS_STEPS[idx + 1];
+  }
+  return null;
+}
+
+function OrderStatusControls({
+  order,
+  updatingOrderId,
+  noteValue,
+  onNoteChange,
+  onUpdateStatus,
+}) {
+  const normalizedStatus =
+    !order.status || order.status === "Confirmed"
+      ? "Order Placed"
+      : order.status;
+  const nextStatus = getNextOrderStatus(normalizedStatus);
+  const stepIndex = ORDER_PROGRESS_STEPS.indexOf(normalizedStatus);
+  const isBusy = updatingOrderId === order.id;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-indigo-700">
+          {stepIndex >= 0
+            ? `Step ${stepIndex + 1}/5 • ${normalizedStatus}`
+            : normalizedStatus}
+        </span>
+
+        {nextStatus && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onUpdateStatus(order.id, nextStatus, noteValue)}
+            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {isBusy ? "Updating..." : `Move Forward → ${nextStatus}`}
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <select
+          aria-label={`Order ${order.id} status`}
+          value={
+            ORDER_STATUSES.includes(normalizedStatus)
+              ? normalizedStatus
+              : "Order Placed"
+          }
+          disabled={isBusy}
+          onChange={(e) => onUpdateStatus(order.id, e.target.value, noteValue)}
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 focus:border-indigo-500 focus:outline-none"
+        >
+          {ORDER_STATUSES.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="text"
+          value={noteValue}
+          onChange={(e) => onNoteChange(order.id, e.target.value)}
+          placeholder="Message to user (optional)"
+          className="w-40 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-indigo-500 focus:outline-none"
+        />
+
+        {noteValue?.trim() && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() =>
+              onUpdateStatus(order.id, normalizedStatus, noteValue)
+            }
+            className="rounded-lg bg-indigo-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            Send Update
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
@@ -38,23 +131,32 @@ export default function AdminDashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [orderNotes, setOrderNotes] = useState({});
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [backupMsg, setBackupMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
 
-  const handleUpdateOrderStatus = async (orderId, newStatus) => {
+  const handleNoteChange = (orderId, value) => {
+    setOrderNotes((prev) => ({ ...prev, [orderId]: value }));
+  };
+
+  const handleUpdateOrderStatus = async (orderId, newStatus, customNote = "") => {
     setUpdatingOrderId(orderId);
     setError("");
     try {
       const res = await api.patch(`/api/admin/orders/${orderId}/status`, {
         status: newStatus,
+        tracking_note: (customNote || "").trim(),
       });
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? res.data : o))
       );
-      setBackupMsg(`Order #${orderId} updated to "${newStatus}".`);
+      setOrderNotes((prev) => ({ ...prev, [orderId]: "" }));
+      setBackupMsg(
+        `Order #${orderId} updated to "${newStatus}" — user tracking updated live!`
+      );
       await fetchAdminData(true);
     } catch (err) {
       setError(extractErrorMessage(err, "Failed to update order status."));
@@ -591,41 +693,13 @@ export default function AdminDashboardPage() {
                         {formatINR(order.total_amount)}
                       </td>
                       <td className="py-3 pr-4">
-                        <div className="flex flex-col gap-1.5">
-                          <select
-                            aria-label={`Order ${order.id} status`}
-                            value={
-                              ORDER_STATUSES.includes(order.status)
-                                ? order.status
-                                : "Order Placed"
-                            }
-                            disabled={updatingOrderId === order.id}
-                            onChange={(e) =>
-                              handleUpdateOrderStatus(order.id, e.target.value)
-                            }
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                          >
-                            {ORDER_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                          {order.status !== "Delivered" && (
-                            <button
-                              type="button"
-                              disabled={updatingOrderId === order.id}
-                              onClick={() =>
-                                handleUpdateOrderStatus(order.id, "Delivered")
-                              }
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                            >
-                              {updatingOrderId === order.id
-                                ? "Updating..."
-                                : "Mark Delivered"}
-                            </button>
-                          )}
-                        </div>
+                        <OrderStatusControls
+                          order={order}
+                          updatingOrderId={updatingOrderId}
+                          noteValue={orderNotes[order.id] || ""}
+                          onNoteChange={handleNoteChange}
+                          onUpdateStatus={handleUpdateOrderStatus}
+                        />
                       </td>
                       <td className="py-3 text-xs text-slate-500">
                         {formatDate(order.created_at)}
@@ -792,6 +866,15 @@ export default function AdminDashboardPage() {
                         {ord.delivery_city}, {ord.delivery_state} -{" "}
                         {ord.delivery_pincode} ({ord.delivery_mobile_number})
                       </p>
+                      <div className="mt-2.5 border-t border-slate-100 pt-2.5">
+                        <OrderStatusControls
+                          order={ord}
+                          updatingOrderId={updatingOrderId}
+                          noteValue={orderNotes[ord.id] || ""}
+                          onNoteChange={handleNoteChange}
+                          onUpdateStatus={handleUpdateOrderStatus}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>

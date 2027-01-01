@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  BellRing,
   CheckCircle2,
   Home,
   MapPin,
@@ -51,9 +52,12 @@ function statusBadgeClasses(status) {
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [expandedTrackIds, setExpandedTrackIds] = useState({});
+  const [liveNotice, setLiveNotice] = useState("");
+  const [updatedOrderIds, setUpdatedOrderIds] = useState({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const prevSnapshotsRef = useRef(null);
 
   const loadOrders = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -61,7 +65,33 @@ export default function OrdersPage() {
     setError("");
     try {
       const res = await api.get("/api/orders");
-      setOrders(res.data || []);
+      const list = res.data || [];
+
+      const nextSnapshots = {};
+      for (const o of list) {
+        nextSnapshots[o.id] = `${o.status}|${o.tracking_note || ""}`;
+      }
+
+      if (prevSnapshotsRef.current) {
+        const newlyUpdated = {};
+        for (const o of list) {
+          if (
+            prevSnapshotsRef.current[o.id] &&
+            prevSnapshotsRef.current[o.id] !== nextSnapshots[o.id]
+          ) {
+            newlyUpdated[o.id] = true;
+            setLiveNotice(
+              `Order #${o.id} updated to "${o.status === "Confirmed" ? "Order Placed" : o.status}"`
+            );
+          }
+        }
+        if (Object.keys(newlyUpdated).length > 0) {
+          setUpdatedOrderIds((prev) => ({ ...prev, ...newlyUpdated }));
+        }
+      }
+
+      prevSnapshotsRef.current = nextSnapshots;
+      setOrders(list);
     } catch (err) {
       if (!silent) {
         setError(extractErrorMessage(err, "Failed to load your orders."));
@@ -74,8 +104,13 @@ export default function OrdersPage() {
 
   useEffect(() => {
     loadOrders(false);
-    const intervalId = setInterval(() => loadOrders(true), 8000);
-    return () => clearInterval(intervalId);
+    const intervalId = setInterval(() => loadOrders(true), 4000);
+    const handleFocus = () => loadOrders(true);
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [loadOrders]);
 
   const toggleTrack = (orderId) => {
@@ -114,6 +149,22 @@ export default function OrdersPage() {
         </div>
       </div>
 
+      {liveNotice && (
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          <span className="flex items-center gap-2">
+            <BellRing className="h-4 w-4 text-emerald-600" />
+            Live Update: {liveNotice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setLiveNotice("")}
+            className="text-xs font-bold text-emerald-700 underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {error && (
         <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
@@ -150,6 +201,10 @@ export default function OrdersPage() {
             const isTrackOpen = expandedTrackIds[order.id] ?? true;
             const currentIdx = getStepIndex(order.status);
             const isCancelled = order.status === "Cancelled";
+            const progressPercent = Math.round(
+              ((currentIdx + 1) / TRACK_STEPS.length) * 100
+            );
+            const wasJustUpdated = Boolean(updatedOrderIds[order.id]);
 
             return (
               <div
@@ -217,6 +272,11 @@ export default function OrdersPage() {
                     >
                       {order.status === "Confirmed" ? "Order Placed" : order.status}
                     </span>
+                    {wasJustUpdated && (
+                      <span className="animate-pulse rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
+                        Updated Live
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => toggleTrack(order.id)}
@@ -244,6 +304,12 @@ export default function OrdersPage() {
                       </div>
                     ) : (
                       <>
+                        <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-500"
+                            style={{ width: `${progressPercent}%` }}
+                          />
+                        </div>
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                           {TRACK_STEPS.map((step, index) => {
                             const StepIcon = step.icon;

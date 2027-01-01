@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import { Global2027Celebration } from "./components/NewYear2027Fireworks";
+import OrderUpdateNotifier from "./components/OrderUpdateNotifier";
 import ProtectedRoute, { AdminRoute } from "./components/ProtectedRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
@@ -40,6 +41,7 @@ export default function App() {
           <CartProvider>
             <div className="flex min-h-screen flex-col bg-slate-50 transition-colors dark:bg-slate-950">
             <Global2027Celebration />
+            <OrderUpdateNotifier />
             <Navbar />
             <main className="flex-1">
               <Routes>
