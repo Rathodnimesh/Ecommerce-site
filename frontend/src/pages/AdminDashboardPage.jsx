@@ -530,7 +530,10 @@ export default function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={u.id}
+                      className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/75"
+                    >
                       <td className="py-3 pr-4 font-semibold text-indigo-700">
                         #{u.id}
                       </td>
@@ -607,7 +610,10 @@ export default function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={log.id}
+                      className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/75"
+                    >
                       <td className="py-3 pr-4 font-semibold text-slate-900">
                         {log.full_name} (#{log.user_id})
                       </td>
@@ -661,7 +667,10 @@ export default function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={order.id}
+                      className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/75"
+                    >
                       <td className="py-3 pr-4 font-bold text-slate-900">
                         #{order.id}
                       </td>
