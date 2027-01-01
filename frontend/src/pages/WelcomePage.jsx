@@ -8,8 +8,6 @@ import {
   Truck,
   UserPlus,
 } from "lucide-react";
-import { NewYear2027AmbientCanvas } from "../components/NewYear2027Fireworks";
-import NewYear2027Visual from "../components/NewYear2027Visual";
 import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function WelcomePage() {
@@ -17,7 +15,6 @@ export default function WelcomePage() {
 
   return (
     <div className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/30 to-slate-50 dark:from-slate-950 dark:via-indigo-950/20 dark:to-slate-950">
-      <NewYear2027AmbientCanvas />
       {/* Subtle Ambient Brand Glow */}
       <div className="pointer-events-none absolute -left-28 -top-24 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-28 top-12 h-96 w-96 rounded-full bg-violet-500/15 blur-3xl" />
@@ -25,9 +22,6 @@ export default function WelcomePage() {
       <div className="relative z-10 mx-auto flex min-h-[calc(100vh-11rem)] max-w-5xl flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
         <div className="w-full rounded-3xl border border-slate-200/90 bg-white/95 p-8 shadow-2xl shadow-slate-900/5 backdrop-blur sm:p-12">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="mx-auto mb-6 max-w-md">
-              <NewYear2027Visual variant="welcome" />
-            </div>
             {/* Brand Emblem */}
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-indigo-600 text-white shadow-lg shadow-indigo-500/25">
               <ShoppingBag className="h-8 w-8 text-amber-300" />

@@ -212,7 +212,7 @@ export default function HomePage() {
           <div className="mb-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-200 backdrop-blur">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              <span>{greetingText} • 2027 Start Edition</span>
+              <span>{greetingText}</span>
             </div>
             <p className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
               <span className="text-white/90">Welcome, </span>
@@ -235,11 +235,11 @@ export default function HomePage() {
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
               <Tag className="h-3.5 w-3.5 text-amber-300" />
-              10% OFF + Extra 5% OFF (2027 Start)
+              10% OFF + Extra 5% OFF
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sky-200 ring-1 ring-sky-300/30 backdrop-blur">
               <RefreshCw className="h-3.5 w-3.5 text-sky-300" />
-              2027 Exchange Offer Live
+              Exchange Offer Live
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-emerald-300 ring-1 ring-white/15 backdrop-blur">
               <ShieldCheck className="h-3.5 w-3.5" />
