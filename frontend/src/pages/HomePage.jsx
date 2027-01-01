@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   ArrowUpDown,
+  Palette,
+  RefreshCw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Tag,
   Truck,
   X,
@@ -25,6 +28,23 @@ const MOBILE_BRANDS = [
   "OnePlus",
 ];
 
+const COVER_COLORS = [
+  { name: "All", swatch: "bg-gradient-to-r from-slate-400 to-indigo-500" },
+  { name: "Black", swatch: "bg-slate-900" },
+  { name: "Clear", swatch: "bg-sky-200 border border-sky-400" },
+  { name: "Blue", swatch: "bg-blue-600" },
+  { name: "Brown", swatch: "bg-amber-800" },
+  { name: "Red", swatch: "bg-red-600" },
+  { name: "Emerald", swatch: "bg-emerald-600" },
+];
+
+const COVER_BUDGET_PRESETS = [
+  { id: "cover-all", label: "All Budgets", min: "", max: "" },
+  { id: "cover-under-150", label: "Under ₹150", min: "", max: "150" },
+  { id: "cover-150-350", label: "₹150 – ₹350", min: "150", max: "350" },
+  { id: "cover-350-plus", label: "₹350+", min: "350", max: "" },
+];
+
 const BUDGET_PRESETS = [
   { id: "all", label: "All Budgets", min: "", max: "" },
   { id: "15k-90k", label: "₹15,000 – ₹90,000", min: "15000", max: "90000" },
@@ -36,6 +56,7 @@ const BUDGET_PRESETS = [
 
 const DEFAULT_CATEGORIES = [
   "Mobile",
+  "Back Cover",
   "Headphone",
   "Shirt",
   "T-Shirt",
@@ -55,6 +76,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedBrand, setSelectedBrand] = useState("All");
+  const [selectedColor, setSelectedColor] = useState("All");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [debouncedMinPrice, setDebouncedMinPrice] = useState("");
@@ -67,17 +89,20 @@ export default function HomePage() {
   const [error, setError] = useState("");
 
   const isMobileSelected = selectedCategory === "Mobile";
+  const isCoverSelected = selectedCategory === "Back Cover";
 
   const hasActiveFilters =
     selectedCategory !== "All" ||
     selectedBrand !== "All" ||
+    selectedColor !== "All" ||
     minPrice !== "" ||
     maxPrice !== "" ||
     sortBy !== "featured" ||
     searchQuery.trim() !== "";
 
-  const resetMobileFilters = () => {
+  const resetSubFilters = () => {
     setSelectedBrand("All");
+    setSelectedColor("All");
     setMinPrice("");
     setMaxPrice("");
     setSortBy("featured");
@@ -85,7 +110,7 @@ export default function HomePage() {
 
   const resetAllFilters = () => {
     setSelectedCategory("All");
-    resetMobileFilters();
+    resetSubFilters();
     setSearchQuery("");
   };
 
@@ -122,10 +147,13 @@ export default function HomePage() {
         if (selectedCategory !== "All") {
           params.category = selectedCategory;
         }
-        if (isMobileSelected) {
-          if (selectedBrand !== "All") {
-            params.brand = selectedBrand;
-          }
+        if (isMobileSelected && selectedBrand !== "All") {
+          params.brand = selectedBrand;
+        }
+        if (isCoverSelected && selectedColor !== "All") {
+          params.color = selectedColor;
+        }
+        if (isMobileSelected || isCoverSelected) {
           if (debouncedMinPrice !== "" && !Number.isNaN(Number(debouncedMinPrice))) {
             params.min_price = Number(debouncedMinPrice);
           }
@@ -164,7 +192,9 @@ export default function HomePage() {
   }, [
     selectedCategory,
     isMobileSelected,
+    isCoverSelected,
     selectedBrand,
+    selectedColor,
     debouncedMinPrice,
     debouncedMaxPrice,
     sortBy,
@@ -180,14 +210,21 @@ export default function HomePage() {
 
         <div className="relative max-w-2xl">
           <div className="mb-3">
-            <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">
-              {greetingText}
-              {user?.full_name ? `, ${user.full_name}` : ""}
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-200 backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span>{greetingText} • 2027 Start Edition</span>
+            </div>
+            <p className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+              <span className="text-white/90">Welcome, </span>
+              <span className="bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-300 bg-clip-text text-transparent">
+                {user?.full_name || "Shopper"}
+              </span>{" "}
+              <span aria-hidden="true">✨</span>
             </p>
             <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
           </div>
 
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[2.6rem] lg:leading-[1.15]">
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[2.2rem] lg:leading-[1.18]">
             Everything you need,{" "}
             <span className="bg-gradient-to-r from-amber-300 via-amber-200 to-yellow-200 bg-clip-text text-transparent">
               delivered fast.
@@ -196,13 +233,17 @@ export default function HomePage() {
 
           {/* Highlighted Brand Benefits Pills */}
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
+              <Tag className="h-3.5 w-3.5 text-amber-300" />
+              10% OFF + Extra 5% OFF (2027 Start)
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sky-200 ring-1 ring-sky-300/30 backdrop-blur">
+              <RefreshCw className="h-3.5 w-3.5 text-sky-300" />
+              2027 Exchange Offer Live
+            </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-emerald-300 ring-1 ring-white/15 backdrop-blur">
               <ShieldCheck className="h-3.5 w-3.5" />
               COD on All Items
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-amber-200 ring-1 ring-white/15 backdrop-blur">
-              <Tag className="h-3.5 w-3.5" />
-              Flat 10% OFF Cart Total
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-indigo-200 ring-1 ring-white/15 backdrop-blur">
               <Truck className="h-3.5 w-3.5" />
@@ -260,9 +301,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => {
                   setSelectedCategory(category);
-                  if (category !== "Mobile") {
-                    resetMobileFilters();
-                  }
+                  resetSubFilters();
                 }}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   active
@@ -292,7 +331,7 @@ export default function HomePage() {
                     sortBy !== "featured") && (
                     <button
                       type="button"
-                      onClick={resetMobileFilters}
+                      onClick={resetSubFilters}
                       className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
                     >
                       Clear Mobile Filters
@@ -412,6 +451,92 @@ export default function HomePage() {
             </div>
           </div>
         )}
+        {/* Back Cover Color & Budget Filter Panel — shown ONLY after clicking Back Cover */}
+        {isCoverSelected && (
+          <div className="mt-5 rounded-2xl border border-indigo-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-indigo-800/60">
+            <div className="flex flex-col gap-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Palette className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Back Cover Color</span>
+                  </div>
+                  {(selectedColor !== "All" ||
+                    minPrice !== "" ||
+                    maxPrice !== "" ||
+                    sortBy !== "featured") && (
+                    <button
+                      type="button"
+                      onClick={resetSubFilters}
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      Clear Cover Filters
+                    </button>
+                  )}
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {COVER_COLORS.map((c) => {
+                    const active = selectedColor === c.name;
+                    return (
+                      <button
+                        key={c.name}
+                        type="button"
+                        onClick={() => setSelectedColor(c.name)}
+                        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                          active
+                            ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/25"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        }`}
+                      >
+                        <span className={`h-3 w-3 rounded-full ${c.swatch}`} />
+                        {c.name === "All" ? "All Colors" : c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-2">
+                  {COVER_BUDGET_PRESETS.map((preset) => {
+                    const active =
+                      minPrice === preset.min && maxPrice === preset.max;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setMinPrice(preset.min);
+                          setMaxPrice(preset.max);
+                        }}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "bg-emerald-600 text-white shadow-sm"
+                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <select
+                    aria-label="Sort Back Covers"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Product Grid */}
@@ -421,6 +546,9 @@ export default function HomePage() {
             {selectedCategory === "All" ? "All Products" : selectedCategory}
             {isMobileSelected && selectedBrand !== "All"
               ? ` • ${selectedBrand}`
+              : ""}
+            {isCoverSelected && selectedColor !== "All"
+              ? ` • ${selectedColor}`
               : ""}
           </h2>
           {!loading && !error && (

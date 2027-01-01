@@ -5,7 +5,7 @@ import os
 import shutil
 from sqlalchemy.orm import Session
 from auth import hash_password
-from mobile_art import render_mobile_svg
+from mobile_art import render_back_cover_svg, render_mobile_svg
 from models import CartItem, OrderItem, Product, User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -72,6 +72,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Motorola",
         "model": "Moto G85 5G",
         "price_label": "₹16,999",
+        "tagline": "3D CURVED pOLED",
+        "layout_style": "gaming_badge",
         "bg_colors": ("#eff6ff", "#bfdbfe"),
         "body_colors": ("#1d4ed8", "#1e3a8a"),
         "screen_colors": ("#1e40af", "#06b6d4"),
@@ -82,6 +84,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Samsung",
         "model": "Galaxy M35 5G",
         "price_label": "₹18,999",
+        "tagline": "6000mAh MONSTER",
+        "layout_style": "macro_camera",
         "bg_colors": ("#f0f9ff", "#bae6fd"),
         "body_colors": ("#0284c7", "#0f172a"),
         "screen_colors": ("#0f172a", "#0284c7"),
@@ -92,6 +96,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Motorola",
         "model": "Edge 50 Fusion",
         "price_label": "₹21,999",
+        "tagline": "144Hz PANTONE",
+        "layout_style": "hero_tilt",
         "bg_colors": ("#ecfeff", "#a5f3fc"),
         "body_colors": ("#0f766e", "#134e4a"),
         "screen_colors": ("#0d9488", "#2563eb"),
@@ -102,6 +108,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Vivo",
         "model": "Vivo T3 Pro 5G",
         "price_label": "₹23,999",
+        "tagline": "SNAPDRAGON 7 GEN 3",
+        "layout_style": "macro_camera",
         "bg_colors": ("#fff7ed", "#fed7aa"),
         "body_colors": ("#ea580c", "#9a3412"),
         "screen_colors": ("#f97316", "#7c2d12"),
@@ -112,6 +120,8 @@ MOBILE_SVG_SPECS = {
         "brand": "iQOO",
         "model": "Z9s Pro 5G",
         "price_label": "₹24,999",
+        "tagline": "80W GAMING PRO",
+        "layout_style": "gaming_badge",
         "bg_colors": ("#f8fafc", "#cbd5e1"),
         "body_colors": ("#334155", "#0f172a"),
         "screen_colors": ("#1e293b", "#4f46e5"),
@@ -122,6 +132,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Oppo",
         "model": "F27 Pro+ 5G",
         "price_label": "₹27,999",
+        "tagline": "IP69 WATERPROOF",
+        "layout_style": "dual_showcase",
         "bg_colors": ("#eef2ff", "#c7d2fe"),
         "body_colors": ("#1e3a8a", "#312e81"),
         "screen_colors": ("#312e81", "#ec4899"),
@@ -132,6 +144,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Oppo",
         "model": "Reno 13 Pro 5G",
         "price_label": "₹49,999",
+        "tagline": "AI TELEPHOTO 3.5X",
+        "layout_style": "hero_tilt",
         "bg_colors": ("#fdf4ff", "#e9d5ff"),
         "body_colors": ("#7e22ce", "#3b0764"),
         "screen_colors": ("#581c87", "#3b82f6"),
@@ -142,6 +156,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Vivo",
         "model": "V40 Pro ZEISS",
         "price_label": "₹49,999",
+        "tagline": "ZEISS AURA LIGHT",
+        "layout_style": "dual_showcase",
         "bg_colors": ("#ecfdf5", "#a7f3d0"),
         "body_colors": ("#047857", "#064e3b"),
         "screen_colors": ("#065f46", "#0284c7"),
@@ -152,6 +168,8 @@ MOBILE_SVG_SPECS = {
         "brand": "iQOO",
         "model": "iQOO 13 5G",
         "price_label": "₹54,999",
+        "tagline": "SNAPDRAGON 8 ELITE",
+        "layout_style": "hero_tilt",
         "bg_colors": ("#fef2f2", "#fecaca"),
         "body_colors": ("#1e293b", "#090d16"),
         "screen_colors": ("#0f172a", "#dc2626"),
@@ -162,6 +180,8 @@ MOBILE_SVG_SPECS = {
         "brand": "iPhone",
         "model": "iPhone 15",
         "price_label": "₹59,900",
+        "tagline": "DYNAMIC ISLAND",
+        "layout_style": "dual_showcase",
         "bg_colors": ("#f8fafc", "#e2e8f0"),
         "body_colors": ("#334155", "#090d16"),
         "screen_colors": ("#1e1b4b", "#4f46e5"),
@@ -172,6 +192,8 @@ MOBILE_SVG_SPECS = {
         "brand": "Samsung",
         "model": "Galaxy S24 5G",
         "price_label": "₹64,999",
+        "tagline": "GALAXY AI FLAGSHIP",
+        "layout_style": "hero_tilt",
         "bg_colors": ("#f5f3ff", "#ddd6fe"),
         "body_colors": ("#4c1d95", "#1e1b4b"),
         "screen_colors": ("#312e81", "#7c3aed"),
@@ -182,11 +204,61 @@ MOBILE_SVG_SPECS = {
         "brand": "iPhone",
         "model": "iPhone 16 Pro",
         "price_label": "₹89,900",
+        "tagline": "A18 PRO TITANIUM",
+        "layout_style": "macro_camera",
         "bg_colors": ("#fffbeb", "#fde68a"),
         "body_colors": ("#92400e", "#451a03"),
         "screen_colors": ("#1c1917", "#d97706"),
         "accent": "#fbbf24",
         "camera_style": "apple_pro_triple",
+    },
+}
+
+BACK_COVER_SVG_SPECS = {
+    "cover-clear.svg": {
+        "title": "MagSafe Clear",
+        "color_name": "Ice Clear",
+        "price_label": "₹149",
+        "bg_colors": ("#f0f9ff", "#e0f2fe"),
+        "case_colors": ("#e2e8f0", "#cbd5e1"),
+        "accent": "#38bdf8",
+        "style": "magsafe",
+    },
+    "cover-blue.svg": {
+        "title": "Liquid Silicone",
+        "color_name": "Royal Blue",
+        "price_label": "₹199",
+        "bg_colors": ("#eff6ff", "#bfdbfe"),
+        "case_colors": ("#2563eb", "#1d4ed8"),
+        "accent": "#93c5fd",
+        "style": "silicone",
+    },
+    "cover-brown.svg": {
+        "title": "Vegan Leather",
+        "color_name": "Saddle Brown",
+        "price_label": "₹299",
+        "bg_colors": ("#fffbeb", "#fde68a"),
+        "case_colors": ("#92400e", "#78350f"),
+        "accent": "#fbbf24",
+        "style": "leather",
+    },
+    "cover-red.svg": {
+        "title": "Armor Stand",
+        "color_name": "Crimson Red",
+        "price_label": "₹449",
+        "bg_colors": ("#fef2f2", "#fecaca"),
+        "case_colors": ("#dc2626", "#7f1d1d"),
+        "accent": "#f87171",
+        "style": "kickstand",
+    },
+    "cover-emerald.svg": {
+        "title": "Carbon Fiber",
+        "color_name": "Emerald Green",
+        "price_label": "₹649",
+        "bg_colors": ("#ecfdf5", "#a7f3d0"),
+        "case_colors": ("#047857", "#064e3b"),
+        "accent": "#34d399",
+        "style": "carbon",
     },
 }
 
@@ -377,6 +449,7 @@ def gallery_urls_for(filename: str) -> list[str]:
 
 CATEGORIES = [
     "Mobile",
+    "Back Cover",
     "Headphone",
     "Shirt",
     "T-Shirt",
@@ -484,11 +557,46 @@ _RAW_PRODUCTS = [
         "image_file": "iphone-16-pro.svg",
     },
     {
-        "name": "Shockproof Matte Silicone Mobile Back Cover",
+        "name": "Shockproof Matte Silicone Back Cover (Midnight Black)",
         "original_price": 89.0,
-        "description": "Engineered with flexible shock-absorbing TPU silicone and a soft anti-fingerprint matte finish. Features reinforced air-cushion bumper corners, raised camera ring bezel to prevent lens scratches, tactile responsive button covers, and slim pocket-friendly grip for everyday drop protection.",
-        "category": "Mobile",
+        "description": "Engineered with flexible shock-absorbing TPU silicone and a soft anti-fingerprint matte Black finish. Features reinforced air-cushion bumper corners, raised camera ring bezel to prevent lens scratches, tactile responsive button covers, and slim pocket-friendly grip for everyday drop protection.",
+        "category": "Back Cover",
         "image_file": "mobile-cover.jpg",
+    },
+    {
+        "name": "Crystal Clear MagSafe Back Cover (Ice Clear)",
+        "original_price": 149.0,
+        "description": "Anti-yellowing polycarbonate transparent shell with built-in 38-magnet MagSafe wireless charging ring, shockproof air-guard corners, and scratch-resistant Clear acrylic back so your smartphone's original color shines through.",
+        "category": "Back Cover",
+        "image_file": "cover-clear.svg",
+    },
+    {
+        "name": "Soft Liquid Silicone Velvet Back Cover (Royal Blue)",
+        "original_price": 199.0,
+        "description": "Silky-smooth liquid silicone exterior in vibrant Royal Blue lined with ultra-soft microfiber cloth inside to protect your phone's glass back from micro-scratches, sweat, and everyday drops.",
+        "category": "Back Cover",
+        "image_file": "cover-blue.svg",
+    },
+    {
+        "name": "Luxury Vegan Leather Protective Back Cover (Saddle Brown)",
+        "original_price": 299.0,
+        "description": "Handcrafted Saddle Brown textured vegan leather case featuring precision anodized metal side buttons, raised camera guard lip, and executive slim profile ideal for office and formal styling.",
+        "category": "Back Cover",
+        "image_file": "cover-brown.svg",
+    },
+    {
+        "name": "Hybrid Armor Kickstand Rugged Back Cover (Crimson Red)",
+        "original_price": 449.0,
+        "description": "Military-grade dual-layer polycarbonate + TPU bumper armor in bold Crimson Red with built-in 360-degree rotating metal ring kickstand for hands-free movie streaming and magnetic car mount support.",
+        "category": "Back Cover",
+        "image_file": "cover-red.svg",
+    },
+    {
+        "name": "Aramid Carbon Fiber Slim Back Cover (Emerald Green)",
+        "original_price": 649.0,
+        "description": "Featherweight aerospace-grade aramid carbon fiber weave in premium Emerald Green finish offering ultra-thin 0.9mm precision fit, wireless charging compatibility, and high-impact corner defense.",
+        "category": "Back Cover",
+        "image_file": "cover-emerald.svg",
     },
     {
         "name": "boAt Rockerz 450 Pro Wireless Headphones",
@@ -596,6 +704,11 @@ def sync_static_images() -> None:
         dest_path = os.path.join(STATIC_IMAGES_DIR, filename)
         with open(dest_path, "w", encoding="utf-8") as svg_file:
             svg_file.write(render_mobile_svg(spec))
+
+    for filename, spec in BACK_COVER_SVG_SPECS.items():
+        dest_path = os.path.join(STATIC_IMAGES_DIR, filename)
+        with open(dest_path, "w", encoding="utf-8") as svg_file:
+            svg_file.write(render_back_cover_svg(spec))
 
 
 def seed_products(db: Session) -> None:

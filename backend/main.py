@@ -38,6 +38,7 @@ from schemas import (
     LoginLogOut,
     OrderCreate,
     OrderOut,
+    OrderStatusUpdate,
     ProductOut,
     UserLogin,
     UserOut,
@@ -121,13 +122,17 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
 
     items_subtotal = round(items_subtotal, 2)
     discount_amount = round(items_subtotal * 0.10, 2)
-    total_amount = round(items_subtotal - discount_amount, 2)
+    new_year_discount = round(items_subtotal * 0.05, 2)
+    total_amount = round(
+        max(0.0, items_subtotal - discount_amount - new_year_discount), 2
+    )
 
     return CartResponse(
         items=items_out,
         total_items=total_items,
         items_subtotal=items_subtotal,
         discount_amount=discount_amount,
+        new_year_discount=new_year_discount,
         total_amount=total_amount,
     )
 
@@ -256,6 +261,44 @@ def admin_list_orders(
     return [OrderOut.model_validate(order) for order in orders]
 
 
+@app.patch("/api/admin/orders/{order_id}/status", response_model=OrderOut)
+def admin_update_order_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to update order tracking status (Order Placed -> Delivered)."""
+    order = (
+        db.query(Order)
+        .options(selectinload(Order.items))
+        .filter(Order.id == order_id)
+        .first()
+    )
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found."
+        )
+
+    default_notes = {
+        "Order Placed": "Order placed & confirmed by ShopKart.",
+        "Packed": "Items securely packed and ready for pickup.",
+        "Shipped": "Order shipped via express courier partner.",
+        "Out for Delivery": "Delivery partner is out for delivery today.",
+        "Delivered": "Order delivered successfully.",
+        "Cancelled": "Order cancelled by Admin.",
+    }
+    order.status = payload.status
+    custom_note = (payload.tracking_note or "").strip()
+    order.tracking_note = custom_note or default_notes.get(
+        payload.status, f"Order status updated to {payload.status}."
+    )
+    order.updated_at = utc_now()
+    db.commit()
+    db.refresh(order)
+    return OrderOut.model_validate(order)
+
+
 @app.get("/api/admin/overview", response_model=AdminOverviewOut)
 def admin_full_overview(
     admin_user: User = Depends(get_admin_user),
@@ -379,11 +422,15 @@ def admin_export_backup(
                     {
                         "total_amount": o.total_amount,
                         "discount_amount": o.discount_amount,
+                        "new_year_discount": o.new_year_discount,
+                        "exchange_discount": o.exchange_discount,
+                        "exchange_offer_label": o.exchange_offer_label,
                         "delivery_type": o.delivery_type,
                         "delivery_charge": o.delivery_charge,
                         "payment_method": o.payment_method,
                         "payment_summary": o.payment_summary,
                         "status": o.status,
+                        "tracking_note": o.tracking_note,
                         "delivery_full_name": o.delivery_full_name,
                         "delivery_mobile_number": o.delivery_mobile_number,
                         "delivery_street_address": o.delivery_street_address,
@@ -488,11 +535,17 @@ def admin_import_backup(
                 user_id=user.id,
                 total_amount=total_amt,
                 discount_amount=float(ord_item.get("discount_amount", 0)),
+                new_year_discount=float(ord_item.get("new_year_discount", 0)),
+                exchange_discount=float(ord_item.get("exchange_discount", 0)),
+                exchange_offer_label=str(ord_item.get("exchange_offer_label", "")),
                 delivery_type=str(ord_item.get("delivery_type", "Fast Delivery")),
                 delivery_charge=float(ord_item.get("delivery_charge", 0)),
                 payment_method=str(ord_item.get("payment_method", "COD")),
                 payment_summary=str(ord_item.get("payment_summary", "Cash on Delivery")),
-                status=str(ord_item.get("status", "Confirmed")),
+                status=str(ord_item.get("status", "Order Placed")),
+                tracking_note=str(
+                    ord_item.get("tracking_note", "Order imported from backup.")
+                ),
                 delivery_full_name=str(
                     ord_item.get("delivery_full_name", user.full_name)
                 ),
@@ -544,6 +597,7 @@ def list_products(
     category: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
     brand: Optional[str] = Query(default=None),
+    color: Optional[str] = Query(default=None),
     min_price: Optional[float] = Query(default=None, ge=0),
     max_price: Optional[float] = Query(default=None, ge=0),
     sort: Optional[str] = Query(default=None),
@@ -564,6 +618,12 @@ def list_products(
         }
         normalized_brand = brand_aliases.get(brand_lower, brand_lower)
         query = query.filter(Product.name.ilike(f"%{normalized_brand}%"))
+
+    if color and color.strip() and color.strip().lower() != "all":
+        color_term = f"%{color.strip()}%"
+        query = query.filter(
+            or_(Product.name.ilike(color_term), Product.description.ilike(color_term))
+        )
 
     if min_price is not None:
         query = query.filter(Product.price >= min_price)
@@ -773,7 +833,33 @@ def place_order(
         sum(item.product.price * item.quantity for item in valid_items), 2
     )
     discount_amount = round(items_subtotal * 0.10, 2)
-    discounted_subtotal = round(items_subtotal - discount_amount, 2)
+    new_year_discount = round(items_subtotal * 0.05, 2)
+
+    exchange_discount = 0.0
+    exchange_offer_label = ""
+    item_note = (payload.exchange_item_name or "").strip()
+    if payload.exchange_tier == "standard":
+        exchange_discount = round(min(3000.0, items_subtotal * 0.05), 2)
+        exchange_offer_label = (
+            f"2027 Exchange Offer (Standard • {item_note})"
+            if item_note
+            else "2027 Exchange Offer (Standard)"
+        )
+    elif payload.exchange_tier == "super":
+        exchange_discount = round(min(6000.0, items_subtotal * 0.10), 2)
+        exchange_offer_label = (
+            f"2027 Exchange Offer (Super Mint • {item_note})"
+            if item_note
+            else "2027 Exchange Offer (Super Mint)"
+        )
+
+    discounted_subtotal = max(
+        1.0,
+        round(
+            items_subtotal - discount_amount - new_year_discount - exchange_discount,
+            2,
+        ),
+    )
     delivery_charge = 199.0 if payload.delivery_type == "Fast Delivery" else 0.0
     total_amount = round(discounted_subtotal + delivery_charge, 2)
 
@@ -803,11 +889,16 @@ def place_order(
         user_id=current_user.id,
         total_amount=total_amount,
         discount_amount=discount_amount,
+        new_year_discount=new_year_discount,
+        exchange_discount=exchange_discount,
+        exchange_offer_label=exchange_offer_label,
         delivery_type=payload.delivery_type,
         delivery_charge=delivery_charge,
         payment_method=payload.payment_method,
         payment_summary=payment_summary,
-        status="Confirmed",
+        status="Order Placed",
+        tracking_note="Order placed & confirmed for 2027 dispatch.",
+        updated_at=utc_now(),
         delivery_full_name=addr.full_name.strip(),
         delivery_mobile_number=addr.mobile_number,
         delivery_street_address=addr.street_address.strip(),

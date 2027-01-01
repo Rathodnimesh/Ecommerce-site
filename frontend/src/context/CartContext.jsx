@@ -29,11 +29,16 @@ function computeTotals(items) {
   }
   const roundedSubtotal = Math.round(itemsSubtotal * 100) / 100;
   const discountAmount = Math.round(roundedSubtotal * 0.1 * 100) / 100;
-  const totalAmount = Math.round((roundedSubtotal - discountAmount) * 100) / 100;
+  const newYearDiscount = Math.round(roundedSubtotal * 0.05 * 100) / 100;
+  const totalAmount = Math.max(
+    0,
+    Math.round((roundedSubtotal - discountAmount - newYearDiscount) * 100) / 100
+  );
   return {
     totalItems,
     itemsSubtotal: roundedSubtotal,
     discountAmount,
+    newYearDiscount,
     totalAmount,
   };
 }
@@ -44,6 +49,7 @@ export function CartProvider({ children }) {
   const [totalItems, setTotalItems] = useState(0);
   const [itemsSubtotal, setItemsSubtotal] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [newYearDiscount, setNewYearDiscount] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
   const [cartLoading, setCartLoading] = useState(false);
 
@@ -52,6 +58,7 @@ export function CartProvider({ children }) {
     setTotalItems(cartData.total_items || 0);
     setItemsSubtotal(cartData.items_subtotal || 0);
     setDiscountAmount(cartData.discount_amount || 0);
+    setNewYearDiscount(cartData.new_year_discount || 0);
     setTotalAmount(cartData.total_amount || 0);
   };
 
@@ -61,12 +68,14 @@ export function CartProvider({ children }) {
       totalItems: count,
       itemsSubtotal: sub,
       discountAmount: disc,
+      newYearDiscount: nyDisc,
       totalAmount: sum,
     } = computeTotals(guestItems);
     setItems(guestItems);
     setTotalItems(count);
     setItemsSubtotal(sub);
     setDiscountAmount(disc);
+    setNewYearDiscount(nyDisc);
     setTotalAmount(sum);
   };
 
@@ -77,12 +86,14 @@ export function CartProvider({ children }) {
         totalItems: count,
         itemsSubtotal: sub,
         discountAmount: disc,
+        newYearDiscount: nyDisc,
         totalAmount: sum,
       } = computeTotals(guest);
       setItems(guest);
       setTotalItems(count);
       setItemsSubtotal(sub);
       setDiscountAmount(disc);
+      setNewYearDiscount(nyDisc);
       setTotalAmount(sum);
       return;
     }
@@ -195,6 +206,7 @@ export function CartProvider({ children }) {
     setTotalItems(0);
     setItemsSubtotal(0);
     setDiscountAmount(0);
+    setNewYearDiscount(0);
     setTotalAmount(0);
   };
 
@@ -205,6 +217,7 @@ export function CartProvider({ children }) {
         totalItems,
         itemsSubtotal,
         discountAmount,
+        newYearDiscount,
         totalAmount,
         cartLoading,
         addToCart,

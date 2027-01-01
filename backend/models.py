@@ -83,11 +83,20 @@ class Order(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     total_amount = Column(Float, nullable=False)
     discount_amount = Column(Float, nullable=False, default=0.0)
+    new_year_discount = Column(Float, nullable=False, default=0.0)
+    exchange_discount = Column(Float, nullable=False, default=0.0)
+    exchange_offer_label = Column(String(140), nullable=False, default="")
     delivery_type = Column(String(40), nullable=False, default="Fast Delivery")
     delivery_charge = Column(Float, nullable=False, default=199.0)
     payment_method = Column(String(40), nullable=False)
     payment_summary = Column(String(120), nullable=False)
-    status = Column(String(40), nullable=False, default="Confirmed")
+    status = Column(String(40), nullable=False, default="Order Placed")
+    tracking_note = Column(
+        String(255),
+        nullable=False,
+        default="Order placed and scheduled for packing.",
+    )
+    updated_at = Column(DateTime(timezone=True), default=utc_now)
 
     # Delivery address snapshot stored on the order
     delivery_full_name = Column(String(120), nullable=False)

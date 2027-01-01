@@ -114,6 +114,23 @@ export default function OrderSuccessPage() {
                 10% Discount Saved: -{formatINR(order.discount_amount)}
               </p>
             )}
+            {order.new_year_discount > 0 && (
+              <p className="mt-0.5 text-xs font-semibold text-amber-600">
+                2027 Start Offer (5% OFF): -{formatINR(order.new_year_discount)}
+              </p>
+            )}
+            {order.exchange_discount > 0 && (
+              <p className="mt-0.5 text-xs font-semibold text-indigo-600">
+                {order.exchange_offer_label || "2027 Exchange Offer"}: -
+                {formatINR(order.exchange_discount)}
+              </p>
+            )}
+            <p className="mt-1 text-xs font-semibold text-slate-700">
+              Tracking Status:{" "}
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
+                {order.status}
+              </span>
+            </p>
             <p className="mt-2 text-lg font-extrabold text-indigo-700">
               Total: {formatINR(order.total_amount)}
             </p>
@@ -163,7 +180,7 @@ export default function OrderSuccessPage() {
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
           >
             <Package className="h-4 w-4" />
-            View My Orders
+            Track Order
           </Link>
           <Link
             to="/"

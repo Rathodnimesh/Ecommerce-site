@@ -20,6 +20,7 @@ export default function CartPage() {
     totalItems,
     itemsSubtotal,
     discountAmount,
+    newYearDiscount,
     totalAmount,
     cartLoading,
     updateQuantity,
@@ -182,11 +183,15 @@ export default function CartPage() {
                 <span>{formatINR(itemsSubtotal)}</span>
               </div>
               <div className="flex justify-between font-medium text-emerald-600">
-                <span>Discount (10% OFF)</span>
+                <span>Store Discount (10% OFF)</span>
                 <span>- {formatINR(discountAmount)}</span>
               </div>
+              <div className="flex justify-between font-medium text-amber-600">
+                <span>2027 Start Offer (5% OFF)</span>
+                <span>- {formatINR(newYearDiscount)}</span>
+              </div>
               <div className="flex justify-between text-slate-700 font-medium">
-                <span>Subtotal after 10% OFF</span>
+                <span>Subtotal after 2027 Offers</span>
                 <span>{formatINR(totalAmount)}</span>
               </div>
 

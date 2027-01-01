@@ -135,6 +135,7 @@ class CartResponse(BaseModel):
     total_items: int
     items_subtotal: float = 0.0
     discount_amount: float = 0.0
+    new_year_discount: float = 0.0
     total_amount: float
 
 
@@ -212,8 +213,22 @@ class OrderCreate(BaseModel):
     delivery_address: DeliveryAddressIn
     delivery_type: Literal["Fast Delivery", "Standard Delivery"] = "Fast Delivery"
     payment_method: Literal["COD", "Debit Card", "UPI"]
+    exchange_tier: Literal["none", "standard", "super"] = "none"
+    exchange_item_name: Optional[str] = Field(default="", max_length=100)
     card_details: Optional[DebitCardDetailsIn] = None
     upi_details: Optional[UpiDetailsIn] = None
+
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal[
+        "Order Placed",
+        "Packed",
+        "Shipped",
+        "Out for Delivery",
+        "Delivered",
+        "Cancelled",
+    ]
+    tracking_note: Optional[str] = Field(default="", max_length=255)
 
 
 class OrderItemOut(BaseModel):
@@ -234,11 +249,15 @@ class OrderOut(BaseModel):
     user_id: int
     total_amount: float
     discount_amount: float = 0.0
+    new_year_discount: float = 0.0
+    exchange_discount: float = 0.0
+    exchange_offer_label: str = ""
     delivery_type: str = "Fast Delivery"
     delivery_charge: float = 0.0
     payment_method: str
     payment_summary: str
     status: str
+    tracking_note: str = ""
     delivery_full_name: str
     delivery_mobile_number: str
     delivery_street_address: str
@@ -246,9 +265,10 @@ class OrderOut(BaseModel):
     delivery_state: str
     delivery_pincode: str
     created_at: datetime
+    updated_at: Optional[datetime] = None
     items: List[OrderItemOut]
 
-    @field_validator("created_at", mode="after")
+    @field_validator("created_at", "updated_at", mode="after")
     @classmethod
     def ensure_order_utc(cls, v):
         return _ensure_utc(v)

@@ -131,6 +131,26 @@ def ensure_schema_columns() -> None:
             alter_statements.append(
                 "ALTER TABLE orders ADD COLUMN discount_amount FLOAT NOT NULL DEFAULT 0.0"
             )
+        if "new_year_discount" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN new_year_discount FLOAT NOT NULL DEFAULT 0.0"
+            )
+        if "exchange_discount" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN exchange_discount FLOAT NOT NULL DEFAULT 0.0"
+            )
+        if "exchange_offer_label" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN exchange_offer_label VARCHAR(140) NOT NULL DEFAULT ''"
+            )
+        if "tracking_note" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN tracking_note VARCHAR(255) NOT NULL DEFAULT 'Order placed and scheduled for packing.'"
+            )
+        if "updated_at" not in order_cols:
+            alter_statements.append(
+                "ALTER TABLE orders ADD COLUMN updated_at TIMESTAMP"
+            )
 
     if alter_statements:
         with engine.begin() as conn:

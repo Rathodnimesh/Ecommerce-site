@@ -19,6 +19,15 @@ import {
 import api, { extractErrorMessage } from "../api/client";
 import { formatDate, formatINR } from "../utils/format";
 
+const ORDER_STATUSES = [
+  "Order Placed",
+  "Packed",
+  "Shipped",
+  "Out for Delivery",
+  "Delivered",
+  "Cancelled",
+];
+
 export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
   const [loginLogs, setLoginLogs] = useState([]);
@@ -28,11 +37,31 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState("users");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [backupMsg, setBackupMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
+
+  const handleUpdateOrderStatus = async (orderId, newStatus) => {
+    setUpdatingOrderId(orderId);
+    setError("");
+    try {
+      const res = await api.patch(`/api/admin/orders/${orderId}/status`, {
+        status: newStatus,
+      });
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? res.data : o))
+      );
+      setBackupMsg(`Order #${orderId} updated to "${newStatus}".`);
+      await fetchAdminData(true);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to update order status."));
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
 
   const fetchAdminData = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -524,6 +553,7 @@ export default function AdminDashboardPage() {
                     <th className="py-3 pr-4">Payment</th>
                     <th className="py-3 pr-4">Delivery</th>
                     <th className="py-3 pr-4">Total</th>
+                    <th className="py-3 pr-4">Status &amp; Tracking</th>
                     <th className="py-3">Date</th>
                   </tr>
                 </thead>
@@ -559,6 +589,43 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="py-3 pr-4 font-bold text-indigo-700">
                         {formatINR(order.total_amount)}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex flex-col gap-1.5">
+                          <select
+                            aria-label={`Order ${order.id} status`}
+                            value={
+                              ORDER_STATUSES.includes(order.status)
+                                ? order.status
+                                : "Order Placed"
+                            }
+                            disabled={updatingOrderId === order.id}
+                            onChange={(e) =>
+                              handleUpdateOrderStatus(order.id, e.target.value)
+                            }
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                          >
+                            {ORDER_STATUSES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                          {order.status !== "Delivered" && (
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() =>
+                                handleUpdateOrderStatus(order.id, "Delivered")
+                              }
+                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {updatingOrderId === order.id
+                                ? "Updating..."
+                                : "Mark Delivered"}
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 text-xs text-slate-500">
                         {formatDate(order.created_at)}

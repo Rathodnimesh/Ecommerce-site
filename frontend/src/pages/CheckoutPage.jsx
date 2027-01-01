@@ -7,8 +7,10 @@ import {
   CreditCard,
   Lock,
   MapPin,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Truck,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
@@ -35,6 +37,7 @@ export default function CheckoutPage() {
     items,
     itemsSubtotal,
     discountAmount,
+    newYearDiscount,
     totalAmount,
     cartLoading,
     clearCartState,
@@ -45,8 +48,24 @@ export default function CheckoutPage() {
   const [deliveryType, setDeliveryType] = useState(
     location.state?.deliveryType || "Fast Delivery"
   );
+  const [exchangeTier, setExchangeTier] = useState(
+    location.state?.exchangeTier || "none"
+  );
+  const [exchangeItemName, setExchangeItemName] = useState("");
+
+  const exchangeDiscount =
+    exchangeTier === "standard"
+      ? Math.round(Math.min(3000, itemsSubtotal * 0.05) * 100) / 100
+      : exchangeTier === "super"
+        ? Math.round(Math.min(6000, itemsSubtotal * 0.1) * 100) / 100
+        : 0;
+
+  const discountedSubtotal = Math.max(
+    1,
+    Math.round((totalAmount - exchangeDiscount) * 100) / 100
+  );
   const deliveryCharge = deliveryType === "Fast Delivery" ? 199 : 0;
-  const finalTotal = totalAmount + deliveryCharge;
+  const finalTotal = Math.round((discountedSubtotal + deliveryCharge) * 100) / 100;
 
   const [address, setAddress] = useState({
     full_name: user?.full_name || "",
@@ -168,6 +187,8 @@ export default function CheckoutPage() {
         },
         delivery_type: deliveryType,
         payment_method: paymentMethod,
+        exchange_tier: exchangeTier,
+        exchange_item_name: exchangeItemName.trim(),
         card_details:
           paymentMethod === "Debit Card"
             ? {
@@ -772,18 +793,89 @@ export default function CheckoutPage() {
             ))}
           </ul>
 
+          {/* 2027 Exchange Offer Section */}
+          <div className="mb-5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-amber-50/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                <RefreshCw className="h-3.5 w-3.5" />
+                Exchange Offer in 2027 — Start Now
+              </p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                <Sparkles className="h-3 w-3" />
+                5% OFF 2027 Auto-Applied
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[
+                { id: "none", label: "No Exchange", bonus: "₹0" },
+                { id: "standard", label: "Standard Exchange", bonus: "+5% off (up to ₹3,000)" },
+                { id: "super", label: "Super Mint Exchange", bonus: "+10% off (up to ₹6,000)" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setExchangeTier(opt.id)}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                    exchangeTier === opt.id
+                      ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"
+                  }`}
+                >
+                  <p className="font-bold">{opt.label}</p>
+                  <p
+                    className={`mt-0.5 text-[11px] ${
+                      exchangeTier === opt.id ? "text-indigo-100" : "text-slate-500"
+                    }`}
+                  >
+                    {opt.bonus}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {exchangeTier !== "none" && (
+              <div className="mt-3">
+                <label
+                  htmlFor="exchange-device-name"
+                  className="block text-[11px] font-semibold text-slate-600"
+                >
+                  Old Device / Item Name (Optional)
+                </label>
+                <input
+                  id="exchange-device-name"
+                  type="text"
+                  value={exchangeItemName}
+                  onChange={(e) => setExchangeItemName(e.target.value)}
+                  placeholder="e.g. Old Samsung / Redmi / Cover"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
           <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
             <div className="flex justify-between text-slate-600">
               <span>Items Subtotal</span>
               <span>{formatINR(itemsSubtotal)}</span>
             </div>
             <div className="flex justify-between font-medium text-emerald-600">
-              <span>Discount (10% OFF)</span>
+              <span>Store Discount (10% OFF)</span>
               <span>- {formatINR(discountAmount)}</span>
             </div>
+            <div className="flex justify-between font-medium text-amber-600">
+              <span>2027 Start Offer (5% OFF)</span>
+              <span>- {formatINR(newYearDiscount)}</span>
+            </div>
+            {exchangeDiscount > 0 && (
+              <div className="flex justify-between font-medium text-indigo-600">
+                <span>2027 Exchange Offer Bonus</span>
+                <span>- {formatINR(exchangeDiscount)}</span>
+              </div>
+            )}
             <div className="flex justify-between font-medium text-slate-700">
-              <span>Subtotal after 10% OFF</span>
-              <span>{formatINR(totalAmount)}</span>
+              <span>Subtotal after Offers</span>
+              <span>{formatINR(discountedSubtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
               <span>{deliveryType}</span>
