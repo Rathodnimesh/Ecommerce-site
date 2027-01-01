@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Lock, Mail, ShieldCheck } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
 import {
@@ -10,13 +10,17 @@ import NewYear2027Visual from "../components/NewYear2027Visual";
 import { useAuth } from "../context/AuthContext";
 
 export default function AdminLoginPage() {
-  const { login, logout } = useAuth();
+  const { login, logout, isAdmin, adminLoading } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (!adminLoading && isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

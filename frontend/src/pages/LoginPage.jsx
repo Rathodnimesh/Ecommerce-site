@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Lock, LogIn, Mail, ShoppingBag } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
 import {
@@ -11,7 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, isBuyerAuthenticated, buyerLoading } = useAuth();
   const { text: greetingText } = useIndiaGreeting();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,6 +22,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (!buyerLoading && isBuyerAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

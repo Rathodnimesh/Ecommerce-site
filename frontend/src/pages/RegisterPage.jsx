@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail, Phone, ShoppingBag, User } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
 import {
@@ -11,7 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import useIndiaGreeting from "../hooks/useIndiaGreeting";
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, isBuyerAuthenticated, buyerLoading } = useAuth();
   const { text: greetingText } = useIndiaGreeting();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +25,10 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (!buyerLoading && isBuyerAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));

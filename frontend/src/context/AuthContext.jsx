@@ -27,9 +27,11 @@ export function AuthProvider({ children }) {
   const [buyerUser, setBuyerUser] = useState(() =>
     readStoredUser(BUYER_USER_KEY)
   );
-  const [buyerLoading, setBuyerLoading] = useState(
-    Boolean(localStorage.getItem(BUYER_TOKEN_KEY))
-  );
+  const [buyerLoading, setBuyerLoading] = useState(() => {
+    const t = localStorage.getItem(BUYER_TOKEN_KEY);
+    const u = readStoredUser(BUYER_USER_KEY);
+    return Boolean(t && !u);
+  });
 
   const [adminToken, setAdminToken] = useState(() =>
     localStorage.getItem(ADMIN_TOKEN_KEY)
@@ -37,9 +39,11 @@ export function AuthProvider({ children }) {
   const [adminUser, setAdminUser] = useState(() =>
     readStoredUser(ADMIN_USER_KEY)
   );
-  const [adminLoading, setAdminLoading] = useState(
-    Boolean(localStorage.getItem(ADMIN_TOKEN_KEY))
-  );
+  const [adminLoading, setAdminLoading] = useState(() => {
+    const t = localStorage.getItem(ADMIN_TOKEN_KEY);
+    const u = readStoredUser(ADMIN_USER_KEY);
+    return Boolean(t && !u);
+  });
 
   // Verify buyer session independently
   useEffect(() => {
