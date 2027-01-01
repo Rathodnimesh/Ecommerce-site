@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
+  ArrowRight,
+  LogIn,
   LogOut,
   Menu,
   Moon,
@@ -161,15 +163,11 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <NavLink
                 to="/login"
-                className={({ isActive }) =>
-                  `rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                    isActive
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
+                className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 px-4 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:scale-[1.03] hover:shadow-lg dark:from-indigo-600 dark:via-indigo-600 dark:to-violet-600"
               >
-                Login
+                <LogIn className="h-4 w-4 text-amber-300" />
+                <span>Login</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </NavLink>
               <Link
                 to="/register"
@@ -221,9 +219,11 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                className="group inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 px-3 py-1.5 text-sm font-bold text-white shadow-sm transition hover:scale-[1.03] dark:from-indigo-600 dark:to-violet-600"
               >
-                Login
+                <LogIn className="h-3.5 w-3.5 text-amber-300" />
+                <span>Login</span>
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 to="/register"

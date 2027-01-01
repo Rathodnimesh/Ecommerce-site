@@ -66,6 +66,8 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const isMobileSelected = selectedCategory === "Mobile";
+
   const hasActiveFilters =
     selectedCategory !== "All" ||
     selectedBrand !== "All" ||
@@ -74,12 +76,16 @@ export default function HomePage() {
     sortBy !== "featured" ||
     searchQuery.trim() !== "";
 
-  const resetAllFilters = () => {
-    setSelectedCategory("All");
+  const resetMobileFilters = () => {
     setSelectedBrand("All");
     setMinPrice("");
     setMaxPrice("");
     setSortBy("featured");
+  };
+
+  const resetAllFilters = () => {
+    setSelectedCategory("All");
+    resetMobileFilters();
     setSearchQuery("");
   };
 
@@ -116,17 +122,19 @@ export default function HomePage() {
         if (selectedCategory !== "All") {
           params.category = selectedCategory;
         }
-        if (selectedBrand !== "All") {
-          params.brand = selectedBrand;
-        }
-        if (debouncedMinPrice !== "" && !Number.isNaN(Number(debouncedMinPrice))) {
-          params.min_price = Number(debouncedMinPrice);
-        }
-        if (debouncedMaxPrice !== "" && !Number.isNaN(Number(debouncedMaxPrice))) {
-          params.max_price = Number(debouncedMaxPrice);
-        }
-        if (sortBy !== "featured") {
-          params.sort = sortBy;
+        if (isMobileSelected) {
+          if (selectedBrand !== "All") {
+            params.brand = selectedBrand;
+          }
+          if (debouncedMinPrice !== "" && !Number.isNaN(Number(debouncedMinPrice))) {
+            params.min_price = Number(debouncedMinPrice);
+          }
+          if (debouncedMaxPrice !== "" && !Number.isNaN(Number(debouncedMaxPrice))) {
+            params.max_price = Number(debouncedMaxPrice);
+          }
+          if (sortBy !== "featured") {
+            params.sort = sortBy;
+          }
         }
         if (debouncedSearch) {
           params.search = debouncedSearch;
@@ -155,6 +163,7 @@ export default function HomePage() {
     };
   }, [
     selectedCategory,
+    isMobileSelected,
     selectedBrand,
     debouncedMinPrice,
     debouncedMaxPrice,
@@ -237,7 +246,7 @@ export default function HomePage() {
               onClick={resetAllFilters}
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
-              Reset all filters
+              Reset filter
             </button>
           )}
         </div>
@@ -251,8 +260,8 @@ export default function HomePage() {
                 type="button"
                 onClick={() => {
                   setSelectedCategory(category);
-                  if (category !== "Mobile" && category !== "All") {
-                    setSelectedBrand("All");
+                  if (category !== "Mobile") {
+                    resetMobileFilters();
                   }
                 }}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
@@ -267,15 +276,28 @@ export default function HomePage() {
           })}
         </div>
 
-        {/* Mobile Brand & Budget Filter Panel */}
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-4">
-            {/* Mobile Brand Chips */}
-            {(selectedCategory === "All" || selectedCategory === "Mobile") && (
+        {/* Brand & Budget Filter Panel — shown ONLY after clicking Mobile */}
+        {isMobileSelected && (
+          <div className="mt-5 rounded-2xl border border-indigo-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-indigo-800/60">
+            <div className="flex flex-col gap-4">
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <Smartphone className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>Mobile Brand Filter</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <Smartphone className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Select Mobile Brand</span>
+                  </div>
+                  {(selectedBrand !== "All" ||
+                    minPrice !== "" ||
+                    maxPrice !== "" ||
+                    sortBy !== "featured") && (
+                    <button
+                      type="button"
+                      onClick={resetMobileFilters}
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      Clear Mobile Filters
+                    </button>
+                  )}
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {MOBILE_BRANDS.map((brand) => {
@@ -284,12 +306,7 @@ export default function HomePage() {
                       <button
                         key={brand}
                         type="button"
-                        onClick={() => {
-                          setSelectedBrand(brand);
-                          if (brand !== "All") {
-                            setSelectedCategory("Mobile");
-                          }
-                        }}
+                        onClick={() => setSelectedBrand(brand)}
                         className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                           active
                             ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/25"
@@ -302,101 +319,99 @@ export default function HomePage() {
                   })}
                 </div>
               </div>
-            )}
 
-            {/* Budget Range & Sort Controls */}
-            <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>Budget Filter (₹15,000 – ₹90,000 &amp; More)</span>
+              <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Budget Filter (₹15,000 – ₹90,000)</span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {BUDGET_PRESETS.map((preset) => {
+                      const active =
+                        minPrice === preset.min && maxPrice === preset.max;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setMinPrice(preset.min);
+                            setMaxPrice(preset.max);
+                          }}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                            active
+                              ? "bg-emerald-600 text-white shadow-sm"
+                              : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {BUDGET_PRESETS.map((preset) => {
-                    const active =
-                      minPrice === preset.min && maxPrice === preset.max;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setMinPrice(preset.min);
-                          setMaxPrice(preset.max);
-                        }}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          active
-                            ? "bg-emerald-600 text-white shadow-sm"
-                            : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
 
-              {/* Custom Min / Max + Price Sort */}
-              <div className="flex flex-wrap items-end gap-2.5">
-                <div>
-                  <label
-                    htmlFor="filter-min-price"
-                    className="block text-[11px] font-semibold text-slate-500"
-                  >
-                    Min ₹
-                  </label>
-                  <input
-                    id="filter-min-price"
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    placeholder="15000"
-                    className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="filter-max-price"
-                    className="block text-[11px] font-semibold text-slate-500"
-                  >
-                    Max ₹
-                  </label>
-                  <input
-                    id="filter-max-price"
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    placeholder="90000"
-                    className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="filter-sort"
-                    className="flex items-center gap-1 text-[11px] font-semibold text-slate-500"
-                  >
-                    <ArrowUpDown className="h-3 w-3" />
-                    Sort Price
-                  </label>
-                  <select
-                    id="filter-sort"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="mt-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  >
-                    <option value="featured">Featured</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                  </select>
+                <div className="flex flex-wrap items-end gap-2.5">
+                  <div>
+                    <label
+                      htmlFor="filter-min-price"
+                      className="block text-[11px] font-semibold text-slate-500"
+                    >
+                      Min ₹
+                    </label>
+                    <input
+                      id="filter-min-price"
+                      type="number"
+                      min="0"
+                      step="500"
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(e.target.value)}
+                      placeholder="15000"
+                      className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="filter-max-price"
+                      className="block text-[11px] font-semibold text-slate-500"
+                    >
+                      Max ₹
+                    </label>
+                    <input
+                      id="filter-max-price"
+                      type="number"
+                      min="0"
+                      step="500"
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(e.target.value)}
+                      placeholder="90000"
+                      className="mt-1 w-24 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="filter-sort"
+                      className="flex items-center gap-1 text-[11px] font-semibold text-slate-500"
+                    >
+                      <ArrowUpDown className="h-3 w-3" />
+                      Sort Price
+                    </label>
+                    <select
+                      id="filter-sort"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="mt-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value="featured">Featured</option>
+                      <option value="price_asc">Price: Low to High</option>
+                      <option value="price_desc">Price: High to Low</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Product Grid */}
@@ -404,7 +419,9 @@ export default function HomePage() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900">
             {selectedCategory === "All" ? "All Products" : selectedCategory}
-            {selectedBrand !== "All" ? ` • ${selectedBrand}` : ""}
+            {isMobileSelected && selectedBrand !== "All"
+              ? ` • ${selectedBrand}`
+              : ""}
           </h2>
           {!loading && !error && (
             <span className="text-sm text-slate-500">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Lock, Mail, ShoppingBag } from "lucide-react";
+import { ArrowRight, Lock, LogIn, Mail, ShoppingBag } from "lucide-react";
 import { extractErrorMessage } from "../api/client";
 import {
   NewYear2027AmbientCanvas,
@@ -129,9 +129,11 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:opacity-95 disabled:opacity-60 dark:from-indigo-600 dark:via-indigo-600 dark:to-violet-600"
+            className="group inline-flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:scale-[1.02] hover:shadow-xl active:scale-[0.99] disabled:opacity-60 dark:from-indigo-600 dark:via-indigo-600 dark:to-violet-600"
           >
-            {submitting ? "Signing in..." : "Login"}
+            <LogIn className="h-4 w-4 text-amber-300 transition-transform duration-200 group-hover:-translate-x-0.5" />
+            <span>{submitting ? "Signing in..." : "Login"}</span>
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </form>
 
