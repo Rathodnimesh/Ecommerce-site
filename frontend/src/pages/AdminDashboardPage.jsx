@@ -6,6 +6,8 @@ import {
   Download,
   Eye,
   IndianRupee,
+  KeyRound,
+  Lock,
   MapPin,
   Package,
   RefreshCw,
@@ -132,6 +134,14 @@ export default function AdminDashboardPage() {
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [orderNotes, setOrderNotes] = useState({});
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [pwForm, setPwForm] = useState({
+    current_password: "",
+    new_password: "",
+    confirm_password: "",
+  });
+  const [pwError, setPwError] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [backupMsg, setBackupMsg] = useState("");
   const [loading, setLoading] = useState(true);
@@ -162,6 +172,40 @@ export default function AdminDashboardPage() {
       setError(extractErrorMessage(err, "Failed to update order status."));
     } finally {
       setUpdatingOrderId(null);
+    }
+  };
+
+  const handleChangeAdminPassword = async (e) => {
+    e.preventDefault();
+    setPwError("");
+
+    if (pwForm.new_password.length < 6) {
+      setPwError("New password must be at least 6 characters long.");
+      return;
+    }
+    if (pwForm.new_password !== pwForm.confirm_password) {
+      setPwError("New password and confirm password do not match.");
+      return;
+    }
+
+    setPwSaving(true);
+    try {
+      const res = await api.post("/api/admin/change-password", {
+        current_password: pwForm.current_password,
+        new_password: pwForm.new_password,
+      });
+      setBackupMsg(
+        res.data?.message ||
+          "Admin password changed! Use your new password next time you sign in."
+      );
+      setPwForm({ current_password: "", new_password: "", confirm_password: "" });
+      setShowPasswordModal(false);
+    } catch (err) {
+      setPwError(
+        extractErrorMessage(err, "Unable to change admin password.")
+      );
+    } finally {
+      setPwSaving(false);
     }
   };
 
@@ -337,6 +381,19 @@ export default function AdminDashboardPage() {
             onChange={handleImportBackup}
             className="hidden"
           />
+
+          <button
+            type="button"
+            onClick={() => {
+              setPwError("");
+              setShowPasswordModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100"
+            title="Change Admin login password"
+          >
+            <KeyRound className="h-4 w-4" />
+            Change Password
+          </button>
 
           <button
             type="button"
@@ -720,6 +777,147 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </section>
+      )}
+
+      {/* Change Admin Password Modal */}
+      {showPasswordModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
+          onClick={() => setShowPasswordModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowPasswordModal(false)}
+              className="absolute right-4 top-4 rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
+              aria-label="Close password modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                <KeyRound className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Change Admin Password
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Saves permanently in your database.
+                </p>
+              </div>
+            </div>
+
+            {pwError && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                {pwError}
+              </div>
+            )}
+
+            <form onSubmit={handleChangeAdminPassword} className="mt-5 space-y-3.5">
+              <div>
+                <label
+                  htmlFor="admin-cur-pw"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Current Password
+                </label>
+                <div className="relative mt-1">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="admin-cur-pw"
+                    type="password"
+                    required
+                    value={pwForm.current_password}
+                    onChange={(e) =>
+                      setPwForm((prev) => ({
+                        ...prev,
+                        current_password: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter current password"
+                    className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-new-pw"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  New Password (min 6 chars)
+                </label>
+                <div className="relative mt-1">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="admin-new-pw"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={pwForm.new_password}
+                    onChange={(e) =>
+                      setPwForm((prev) => ({
+                        ...prev,
+                        new_password: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter new strong password"
+                    className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-confirm-pw"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Confirm New Password
+                </label>
+                <div className="relative mt-1">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="admin-confirm-pw"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={pwForm.confirm_password}
+                    onChange={(e) =>
+                      setPwForm((prev) => ({
+                        ...prev,
+                        confirm_password: e.target.value,
+                      }))
+                    }
+                    placeholder="Re-enter new password"
+                    className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordModal(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {pwSaving ? "Saving..." : "Save New Password"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* Full User Data Inspector Modal */}

@@ -231,6 +231,11 @@ class OrderStatusUpdate(BaseModel):
     tracking_note: Optional[str] = Field(default="", max_length=255)
 
 
+class AdminPasswordChange(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+
 class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

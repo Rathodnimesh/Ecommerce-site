@@ -28,6 +28,7 @@ from models import CartItem, LoginLog, Order, OrderItem, Product, User, utc_now
 from schemas import (
     AdminCartItemSummary,
     AdminOverviewOut,
+    AdminPasswordChange,
     AdminUserDetailOut,
     AuthResponse,
     CartItemAdd,
@@ -297,6 +298,32 @@ def admin_update_order_status(
     db.commit()
     db.refresh(order)
     return OrderOut.model_validate(order)
+
+
+@app.post("/api/admin/change-password")
+def admin_change_password(
+    payload: AdminPasswordChange,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow the authenticated Admin to change their password securely."""
+    if not verify_password(payload.current_password, admin_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current admin password is incorrect.",
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from your current password.",
+        )
+
+    admin_user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {
+        "status": "ok",
+        "message": "Admin password updated successfully.",
+    }
 
 
 @app.get("/api/admin/overview", response_model=AdminOverviewOut)
