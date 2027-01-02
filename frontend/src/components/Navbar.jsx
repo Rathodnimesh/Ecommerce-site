@@ -6,7 +6,6 @@ import {
   LogIn,
   LogOut,
   Menu,
-  MessageSquare,
   Moon,
   Package,
   ShieldCheck,
@@ -130,11 +129,6 @@ export default function Navbar() {
                         </span>
                       )}
                     </span>
-                  </NavLink>
-
-                  <NavLink to="/reviews" className={navLinkClass}>
-                    <MessageSquare className="h-4 w-4" />
-                    Reviews
                   </NavLink>
 
                   <NavLink to="/orders" className={navLinkClass}>
@@ -292,14 +286,6 @@ export default function Navbar() {
                 >
                   <Heart className="h-4 w-4 text-rose-500" />
                   Wishlist ({wishlistCount})
-                </NavLink>
-                <NavLink
-                  to="/reviews"
-                  className={navLinkClass}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  Product Reviews
                 </NavLink>
                 <NavLink
                   to="/cart"

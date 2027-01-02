@@ -50,6 +50,7 @@ export default function ProductDetailPage() {
   };
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     let active = true;
 
     async function fetchProduct() {
@@ -134,13 +135,29 @@ export default function ProductDetailPage() {
       <div className="mt-6 grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-2 lg:p-8">
         {/* Left: Single Unique 360° Interactive Photo (click or drag to rotate) */}
         <div className="min-w-0">
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200">
             <Photo360Viewer
               src={product.image_url}
               alt={product.name}
               category={product.category}
               spinOnImageClick={true}
             />
+            {!isAdminView && (
+              <button
+                type="button"
+                disabled={wishlistBusy}
+                onClick={handleToggleWishlist}
+                aria-label={wishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
+                title={wishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
+                className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full shadow-md backdrop-blur transition ${
+                  wishlisted
+                    ? "bg-rose-500 text-white"
+                    : "bg-white/90 text-slate-600 hover:bg-rose-50 hover:text-rose-500"
+                }`}
+              >
+                <Heart className={`h-4 w-4 ${wishlisted ? "fill-white" : ""}`} />
+              </button>
+            )}
           </div>
           <p className="mt-2.5 text-center text-xs font-medium text-slate-500">
             Click photo or 360° button to rotate, or drag left/right manually
@@ -163,20 +180,12 @@ export default function ProductDetailPage() {
             {product.name}
           </h1>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-2">
             <StarRatingDisplay
               rating={product.average_rating}
               reviewCount={product.review_count}
               size="lg"
             />
-            {!isAdminView && (
-              <Link
-                to={`/product/${product.id}/reviews`}
-                className="text-xs font-bold text-indigo-600 hover:underline"
-              >
-                Read / Write Reviews →
-              </Link>
-            )}
           </div>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-3">
@@ -318,29 +327,15 @@ export default function ProductDetailPage() {
               >
                 Buy Now
               </button>
-
-              <button
-                type="button"
-                disabled={wishlistBusy}
-                onClick={handleToggleWishlist}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition ${
-                  wishlisted
-                    ? "border-rose-300 bg-rose-50 text-rose-600"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
-                }`}
-              >
-                <Heart className={`h-4 w-4 ${wishlisted ? "fill-rose-500 text-rose-500" : ""}`} />
-                {wishlisted ? "Wishlisted" : "Wishlist"}
-              </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Product Reviews & Ratings Section */}
+      {/* Product Reviews & Ratings Section (shown cleanly below the product) */}
       <ProductReviewsSection
         productId={product.id}
-        showFullPageLink={!isAdminView}
+        showFullPageLink={false}
         onSummaryChange={(sum) =>
           setProduct((prev) =>
             prev
