@@ -93,6 +93,7 @@ class ProductOut(BaseModel):
     category: str
     image_url: str
     gallery_images: List[str] = Field(default_factory=list)
+    is_custom: int = 0
 
     @field_validator("gallery_images", mode="before")
     @classmethod
@@ -229,6 +230,18 @@ class OrderStatusUpdate(BaseModel):
         "Cancelled",
     ]
     tracking_note: Optional[str] = Field(default="", max_length=255)
+
+
+class AdminCategoryCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=60)
+
+
+class AdminProductCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    price: float = Field(..., gt=0)
+    category: str = Field(..., min_length=2, max_length=60)
+    description: str = Field(..., min_length=5, max_length=2000)
+    image_url: Optional[str] = Field(default="")
 
 
 class AdminPasswordChange(BaseModel):

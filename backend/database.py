@@ -116,6 +116,19 @@ def ensure_schema_columns() -> None:
             alter_statements.append(
                 "ALTER TABLE products ADD COLUMN gallery_images TEXT NOT NULL DEFAULT '[]'"
             )
+        if "is_custom" not in prod_cols:
+            alter_statements.append(
+                "ALTER TABLE products ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0"
+            )
+        if DATABASE_URL.startswith("postgresql"):
+            alter_statements.append(
+                "ALTER TABLE products ALTER COLUMN image_url TYPE TEXT"
+            )
+
+    if "order_items" in table_names and DATABASE_URL.startswith("postgresql"):
+        alter_statements.append(
+            "ALTER TABLE order_items ALTER COLUMN product_image_url TYPE TEXT"
+        )
 
     if "orders" in table_names:
         order_cols = {col["name"] for col in inspector.get_columns("orders")}

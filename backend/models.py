@@ -48,6 +48,13 @@ class LoginLog(Base):
     user = relationship("User", back_populates="login_logs")
 
 
+class Category(Base):
+    __tablename__ = "categories"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(60), unique=True, nullable=False, index=True)
+
+
 class Product(Base):
     __tablename__ = "products"
 
@@ -58,8 +65,9 @@ class Product(Base):
     discount_percent = Column(Integer, nullable=False, default=10)
     description = Column(Text, nullable=False)
     category = Column(String(60), nullable=False, index=True)
-    image_url = Column(String(500), nullable=False)
+    image_url = Column(Text, nullable=False)
     gallery_images = Column(Text, nullable=False, default="[]")
+    is_custom = Column(Integer, nullable=False, default=0)
 
 
 class CartItem(Base):
@@ -124,7 +132,7 @@ class OrderItem(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
     product_name = Column(String(160), nullable=False)
     product_price = Column(Float, nullable=False)
-    product_image_url = Column(String(500), nullable=False)
+    product_image_url = Column(Text, nullable=False)
     quantity = Column(Integer, nullable=False)
 
     order = relationship("Order", back_populates="items")

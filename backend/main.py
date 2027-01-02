@@ -1,3 +1,4 @@
+import json
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -24,11 +25,13 @@ from database import (
     ensure_schema_columns,
     get_db,
 )
-from models import CartItem, LoginLog, Order, OrderItem, Product, User, utc_now
+from models import CartItem, Category, LoginLog, Order, OrderItem, Product, User, utc_now
 from schemas import (
     AdminCartItemSummary,
+    AdminCategoryCreate,
     AdminOverviewOut,
     AdminPasswordChange,
+    AdminProductCreate,
     AdminUserDetailOut,
     AuthResponse,
     CartItemAdd,
@@ -45,7 +48,15 @@ from schemas import (
     UserOut,
     UserRegister,
 )
-from seed import CATEGORIES, STATIC_DIR, seed_admin, seed_products, sync_static_images
+from seed import (
+    CATEGORIES,
+    STATIC_DIR,
+    default_image_for_category,
+    seed_admin,
+    seed_categories,
+    seed_products,
+    sync_static_images,
+)
 
 
 @asynccontextmanager
@@ -56,6 +67,7 @@ async def lifespan(app: FastAPI):
     ensure_schema_columns()
     db = SessionLocal()
     try:
+        seed_categories(db)
         seed_products(db)
         seed_admin(db)
     finally:
@@ -324,6 +336,112 @@ def admin_change_password(
         "status": "ok",
         "message": "Admin password updated successfully.",
     }
+
+
+@app.get("/api/admin/products", response_model=List[ProductOut])
+def admin_list_products(
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """List all catalog products for Admin management."""
+    return db.query(Product).order_by(Product.id.desc()).all()
+
+
+@app.post("/api/admin/categories", response_model=List[str], status_code=status.HTTP_201_CREATED)
+def admin_add_category(
+    payload: AdminCategoryCreate,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to add a new category (Admin only)."""
+    clean_name = payload.name.strip()
+    if len(clean_name) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Category name must be at least 2 characters.",
+        )
+
+    existing = (
+        db.query(Category)
+        .filter(Category.name.ilike(clean_name))
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Category '{existing.name}' already exists.",
+        )
+
+    db.add(Category(name=clean_name))
+    db.commit()
+    return [c.name for c in db.query(Category).order_by(Category.id.asc()).all()]
+
+
+@app.post("/api/admin/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
+def admin_add_product(
+    payload: AdminProductCreate,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to add a new product in any existing or new category (Admin only)."""
+    clean_name = payload.name.strip()
+    clean_category = payload.category.strip()
+    clean_desc = payload.description.strip()
+    clean_image = (payload.image_url or "").strip()
+
+    if not clean_image:
+        clean_image = default_image_for_category(clean_category)
+
+    existing_cat = (
+        db.query(Category)
+        .filter(Category.name.ilike(clean_category))
+        .first()
+    )
+    if existing_cat:
+        clean_category = existing_cat.name
+    else:
+        db.add(Category(name=clean_category))
+        db.flush()
+
+    new_product = Product(
+        name=clean_name,
+        price=round(float(payload.price), 2),
+        original_price=round(float(payload.price), 2),
+        discount_percent=10,
+        description=clean_desc,
+        category=clean_category,
+        image_url=clean_image,
+        gallery_images=json.dumps([clean_image]),
+        is_custom=1,
+    )
+    db.add(new_product)
+    db.commit()
+    db.refresh(new_product)
+    return ProductOut.model_validate(new_product)
+
+
+@app.delete("/api/admin/products/{product_id}")
+def admin_delete_product(
+    product_id: int,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to remove a product cleanly."""
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+
+    db.query(CartItem).filter(CartItem.product_id == product_id).delete(
+        synchronize_session=False
+    )
+    db.query(OrderItem).filter(OrderItem.product_id == product_id).update(
+        {OrderItem.product_id: None}, synchronize_session=False
+    )
+    db.delete(product)
+    db.commit()
+    return {"status": "ok", "message": f"Deleted product '{product.name}'."}
 
 
 @app.get("/api/admin/overview", response_model=AdminOverviewOut)
@@ -615,7 +733,10 @@ def admin_import_backup(
 # 2. Products & Categories APIs
 # ===========================
 @app.get("/api/categories", response_model=List[str])
-def list_categories():
+def list_categories(db: Session = Depends(get_db)):
+    rows = db.query(Category).order_by(Category.id.asc()).all()
+    if rows:
+        return [r.name for r in rows]
     return CATEGORIES
 
 

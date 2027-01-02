@@ -6,7 +6,7 @@ import shutil
 from sqlalchemy.orm import Session
 from auth import hash_password
 from mobile_art import render_back_cover_svg, render_mobile_svg
-from models import CartItem, OrderItem, Product, User
+from models import CartItem, Category, OrderItem, Product, User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -463,6 +463,39 @@ CATEGORIES = [
     "Chair",
 ]
 
+DEFAULT_CATEGORY_IMAGE_FILE = {
+    "Mobile": "mobile.jpg",
+    "Back Cover": "mobile-cover.jpg",
+    "Headphone": "headphone.jpg",
+    "Shirt": "shirt.jpg",
+    "T-Shirt": "tshirt.jpg",
+    "Bags": "bags.jpg",
+    "Watch": "watch.jpg",
+    "Cricket Kit": "cricket-kit.jpg",
+    "Cycle": "cycle.jpg",
+    "TV": "tv.jpg",
+    "Laptop": "laptop.jpg",
+    "Stationery": "stationery.jpg",
+    "Chair": "chair.jpg",
+}
+
+
+def default_image_for_category(category: str) -> str:
+    filename = DEFAULT_CATEGORY_IMAGE_FILE.get(category.strip(), "mobile.jpg")
+    return image_url_for(filename)
+
+
+def seed_categories(db: Session) -> None:
+    """Ensure all default categories exist in the categories table."""
+    existing = {c.name for c in db.query(Category).all()}
+    added = False
+    for name in CATEGORIES:
+        if name not in existing:
+            db.add(Category(name=name))
+            added = True
+    if added:
+        db.commit()
+
 # Each product has 10 distinct photos and detailed product description
 _RAW_PRODUCTS = [
     {
@@ -717,7 +750,9 @@ def seed_products(db: Session) -> None:
     desired_names = {item["name"] for item in SAMPLE_PRODUCTS}
 
     obsolete_ids = [
-        p.id for name, p in existing_by_name.items() if name not in desired_names
+        p.id
+        for name, p in existing_by_name.items()
+        if name not in desired_names and not getattr(p, "is_custom", 0)
     ]
     if obsolete_ids:
         db.query(CartItem).filter(CartItem.product_id.in_(obsolete_ids)).delete(

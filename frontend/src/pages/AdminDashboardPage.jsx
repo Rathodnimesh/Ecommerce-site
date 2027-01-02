@@ -10,15 +10,18 @@ import {
   Lock,
   MapPin,
   Package,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
+  ShoppingBag,
   ShoppingCart,
   Upload,
   Users,
   X,
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
+import AdminProductsManager from "../components/AdminProductsManager";
 import { formatDate, formatINR } from "../utils/format";
 
 const ORDER_PROGRESS_STEPS = [
@@ -127,6 +130,8 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
   const [loginLogs, setLoginLogs] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [catalogProducts, setCatalogProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [databaseMode, setDatabaseMode] = useState("");
   const [isPersistentDb, setIsPersistentDb] = useState(true);
   const [activeTab, setActiveTab] = useState("users");
@@ -134,6 +139,20 @@ export default function AdminDashboardPage() {
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [orderNotes, setOrderNotes] = useState({});
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [productForm, setProductForm] = useState({
+    name: "",
+    price: "",
+    category: "Mobile",
+    customCategory: "",
+    description: "",
+    image_url: "",
+  });
+  const [addingProduct, setAddingProduct] = useState(false);
+  const [deletingProductId, setDeletingProductId] = useState(null);
+  const [productMsg, setProductMsg] = useState("");
+  const [productErr, setProductErr] = useState("");
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [pwForm, setPwForm] = useState({
     current_password: "",
@@ -213,12 +232,26 @@ export default function AdminDashboardPage() {
     if (!silent) setLoading(true);
     setError("");
     try {
-      const res = await api.get("/api/admin/overview");
-      setUsers(res.data.users || []);
-      setLoginLogs(res.data.login_logs || []);
-      setOrders(res.data.orders || []);
-      setDatabaseMode(res.data.database_mode || "");
-      setIsPersistentDb(Boolean(res.data.is_persistent_db));
+      const [overviewRes, productsRes, categoriesRes] = await Promise.all([
+        api.get("/api/admin/overview"),
+        api.get("/api/admin/products"),
+        api.get("/api/categories"),
+      ]);
+      setUsers(overviewRes.data.users || []);
+      setLoginLogs(overviewRes.data.login_logs || []);
+      setOrders(overviewRes.data.orders || []);
+      setDatabaseMode(overviewRes.data.database_mode || "");
+      setIsPersistentDb(Boolean(overviewRes.data.is_persistent_db));
+      setCatalogProducts(productsRes.data || []);
+      const catList = categoriesRes.data || [];
+      setCategories(catList);
+      if (catList.length > 0) {
+        setProductForm((prev) =>
+          prev.category && (prev.category === "__new__" || catList.includes(prev.category))
+            ? prev
+            : { ...prev, category: catList[0] }
+        );
+      }
       setLastSyncedAt(new Date());
     } catch (err) {
       if (!silent) {
@@ -226,6 +259,132 @@ export default function AdminDashboardPage() {
       }
     } finally {
       if (!silent) setLoading(false);
+    }
+  };
+
+  const handleProductPhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setProductErr("");
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 640;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          setProductForm((prev) => ({ ...prev, image_url: dataUrl }));
+        }
+      };
+      img.onerror = () => {
+        setProductErr("Selected file is not a valid image.");
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault();
+    const clean = newCategoryName.trim();
+    if (clean.length < 2) {
+      setProductErr("Category name must be at least 2 characters.");
+      return;
+    }
+    setAddingCategory(true);
+    setProductErr("");
+    setProductMsg("");
+    try {
+      const res = await api.post("/api/admin/categories", { name: clean });
+      const updated = res.data || [];
+      setCategories(updated);
+      setNewCategoryName("");
+      setProductForm((prev) => ({ ...prev, category: clean, customCategory: "" }));
+      setProductMsg(`Category "${clean}" added successfully!`);
+    } catch (err) {
+      setProductErr(extractErrorMessage(err, "Failed to add category."));
+    } finally {
+      setAddingCategory(false);
+    }
+  };
+
+  const handleAddProduct = async (e) => {
+    e.preventDefault();
+    setProductErr("");
+    setProductMsg("");
+
+    const finalCategory =
+      productForm.category === "__new__"
+        ? productForm.customCategory.trim()
+        : productForm.category.trim();
+
+    if (finalCategory.length < 2) {
+      setProductErr("Please select or enter a valid category.");
+      return;
+    }
+    const numericPrice = Number(productForm.price);
+    if (!numericPrice || numericPrice <= 0) {
+      setProductErr("Please enter a valid price greater than 0.");
+      return;
+    }
+    if (productForm.description.trim().length < 5) {
+      setProductErr("Please enter a short product description.");
+      return;
+    }
+
+    setAddingProduct(true);
+    try {
+      const res = await api.post("/api/admin/products", {
+        name: productForm.name.trim(),
+        price: numericPrice,
+        category: finalCategory,
+        description: productForm.description.trim(),
+        image_url: productForm.image_url.trim(),
+      });
+      setProductMsg(
+        `Product "${res.data.name}" added to "${res.data.category}"!`
+      );
+      setProductForm({
+        name: "",
+        price: "",
+        category: res.data.category,
+        customCategory: "",
+        description: "",
+        image_url: "",
+      });
+      await fetchAdminData(true);
+    } catch (err) {
+      setProductErr(extractErrorMessage(err, "Failed to add product."));
+    } finally {
+      setAddingProduct(false);
+    }
+  };
+
+  const handleDeleteProduct = async (product) => {
+    setDeletingProductId(product.id);
+    setProductErr("");
+    setProductMsg("");
+    try {
+      const res = await api.delete(`/api/admin/products/${product.id}`);
+      setProductMsg(res.data?.message || "Product removed.");
+      await fetchAdminData(true);
+    } catch (err) {
+      setProductErr(extractErrorMessage(err, "Failed to delete product."));
+    } finally {
+      setDeletingProductId(null);
     }
   };
 
@@ -384,6 +543,16 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
+            onClick={() => setActiveTab("products")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
+            title="Add product in any category (Admin only)"
+          >
+            <Plus className="h-4 w-4" />
+            Add Product
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setPwError("");
               setShowPasswordModal(true);
@@ -533,6 +702,19 @@ export default function AdminDashboardPage() {
           >
             <Package className="h-4 w-4" />
             All Orders ({orders.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("products")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "products"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            Add / Manage Products ({catalogProducts.length})
           </button>
         </div>
 
@@ -777,6 +959,27 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </section>
+      )}
+
+      {/* Tab 4: Admin-Only Add / Manage Products & All Categories */}
+      {activeTab === "products" && (
+        <AdminProductsManager
+          categories={categories}
+          catalogProducts={catalogProducts}
+          newCategoryName={newCategoryName}
+          setNewCategoryName={setNewCategoryName}
+          addingCategory={addingCategory}
+          onAddCategory={handleAddCategory}
+          productForm={productForm}
+          setProductForm={setProductForm}
+          addingProduct={addingProduct}
+          onAddProduct={handleAddProduct}
+          onUploadPhoto={handleProductPhotoUpload}
+          deletingProductId={deletingProductId}
+          onDeleteProduct={handleDeleteProduct}
+          productMsg={productMsg}
+          productErr={productErr}
+        />
       )}
 
       {/* Change Admin Password Modal */}
