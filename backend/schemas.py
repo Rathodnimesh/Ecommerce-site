@@ -56,6 +56,34 @@ class UserLogin(BaseModel):
         return v.strip().lower()
 
 
+class UserForgotPasswordReset(BaseModel):
+    email: str
+    phone_number: str = Field(..., min_length=10, max_length=15)
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone(cls, v: str) -> str:
+        digits = re.sub(r"\D", "", v)
+        if len(digits) != 10:
+            raise ValueError("Please enter your 10-digit registered phone number.")
+        return digits
+
+
+class UserChangePassword(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+
+class AdminResetUserPassword(BaseModel):
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

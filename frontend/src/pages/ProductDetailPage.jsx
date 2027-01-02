@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Minus,
   Plus,
-  RefreshCw,
   ShieldCheck,
   ShoppingCart,
   Tag,
@@ -151,7 +150,7 @@ export default function ProductDetailPage() {
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
               <Tag className="h-3 w-3" />
-              10% OFF + 5% OFF (2027 Start Offer)
+              10% OFF applied in Cart Subtotal
             </span>
           </div>
 
@@ -201,16 +200,7 @@ export default function ProductDetailPage() {
                 <p className="text-slate-500">Available on all ShopKart items</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3">
-              <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-              <div className="text-xs">
-                <p className="font-semibold text-slate-900">
-                  7-Day Replacement
-                </p>
-                <p className="text-slate-500">Easy return &amp; exchange</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3">
+            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 sm:col-span-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <div className="text-xs">
                 <p className="font-semibold text-slate-900">

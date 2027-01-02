@@ -162,6 +162,10 @@ export default function AdminDashboardPage() {
   });
   const [pwError, setPwError] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+  const [buyerResetPw, setBuyerResetPw] = useState("");
+  const [buyerResetMsg, setBuyerResetMsg] = useState("");
+  const [buyerResetErr, setBuyerResetErr] = useState("");
+  const [buyerResetSaving, setBuyerResetSaving] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [backupMsg, setBackupMsg] = useState("");
   const [loading, setLoading] = useState(true);
@@ -226,6 +230,34 @@ export default function AdminDashboardPage() {
       );
     } finally {
       setPwSaving(false);
+    }
+  };
+
+  const handleAdminResetBuyerPassword = async (e) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+    setBuyerResetMsg("");
+    setBuyerResetErr("");
+
+    if (buyerResetPw.length < 6) {
+      setBuyerResetErr("New password must be at least 6 characters.");
+      return;
+    }
+
+    setBuyerResetSaving(true);
+    try {
+      const res = await api.post(
+        `/api/admin/users/${selectedUser.id}/reset-password`,
+        { new_password: buyerResetPw }
+      );
+      setBuyerResetMsg(res.data?.message || "Buyer password reset!");
+      setBuyerResetPw("");
+    } catch (err) {
+      setBuyerResetErr(
+        extractErrorMessage(err, "Failed to reset buyer password.")
+      );
+    } finally {
+      setBuyerResetSaving(false);
     }
   };
 
@@ -858,7 +890,12 @@ export default function AdminDashboardPage() {
                       <td className="py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => setSelectedUserId(u.id)}
+                          onClick={() => {
+                            setBuyerResetPw("");
+                            setBuyerResetMsg("");
+                            setBuyerResetErr("");
+                            setSelectedUserId(u.id);
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -1233,6 +1270,45 @@ export default function AdminDashboardPage() {
                   {formatINR(selectedUser.total_spent)}
                 </p>
               </div>
+            </div>
+
+            {/* Admin Reset Buyer Password */}
+            <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
+                <KeyRound className="h-4 w-4" />
+                Reset This User&apos;s Password (Admin Help)
+              </h3>
+              {buyerResetMsg && (
+                <p className="mt-2 text-xs font-semibold text-emerald-700">
+                  {buyerResetMsg}
+                </p>
+              )}
+              {buyerResetErr && (
+                <p className="mt-2 text-xs font-semibold text-red-700">
+                  {buyerResetErr}
+                </p>
+              )}
+              <form
+                onSubmit={handleAdminResetBuyerPassword}
+                className="mt-2.5 flex flex-wrap gap-2"
+              >
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={buyerResetPw}
+                  onChange={(e) => setBuyerResetPw(e.target.value)}
+                  placeholder="Enter new password for buyer (min 6 chars)"
+                  className="min-w-[200px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={buyerResetSaving}
+                  className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {buyerResetSaving ? "Resetting..." : "Reset Password"}
+                </button>
+              </form>
             </div>
 
             {/* Active Cart Items */}

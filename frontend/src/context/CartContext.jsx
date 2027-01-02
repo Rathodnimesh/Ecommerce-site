@@ -29,16 +29,15 @@ function computeTotals(items) {
   }
   const roundedSubtotal = Math.round(itemsSubtotal * 100) / 100;
   const discountAmount = Math.round(roundedSubtotal * 0.1 * 100) / 100;
-  const newYearDiscount = Math.round(roundedSubtotal * 0.05 * 100) / 100;
   const totalAmount = Math.max(
     0,
-    Math.round((roundedSubtotal - discountAmount - newYearDiscount) * 100) / 100
+    Math.round((roundedSubtotal - discountAmount) * 100) / 100
   );
   return {
     totalItems,
     itemsSubtotal: roundedSubtotal,
     discountAmount,
-    newYearDiscount,
+    newYearDiscount: 0,
     totalAmount,
   };
 }

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -33,6 +34,7 @@ from schemas import (
     AdminPasswordChange,
     AdminProductCreate,
     AdminProductUpdate,
+    AdminResetUserPassword,
     AdminUserDetailOut,
     AuthResponse,
     CartItemAdd,
@@ -45,6 +47,8 @@ from schemas import (
     OrderOut,
     OrderStatusUpdate,
     ProductOut,
+    UserChangePassword,
+    UserForgotPasswordReset,
     UserLogin,
     UserOut,
     UserRegister,
@@ -136,17 +140,14 @@ def build_cart_response(db: Session, user_id: int) -> CartResponse:
 
     items_subtotal = round(items_subtotal, 2)
     discount_amount = round(items_subtotal * 0.10, 2)
-    new_year_discount = round(items_subtotal * 0.05, 2)
-    total_amount = round(
-        max(0.0, items_subtotal - discount_amount - new_year_discount), 2
-    )
+    total_amount = round(max(0.0, items_subtotal - discount_amount), 2)
 
     return CartResponse(
         items=items_out,
         total_items=total_items,
         items_subtotal=items_subtotal,
         discount_amount=discount_amount,
-        new_year_discount=new_year_discount,
+        new_year_discount=0.0,
         total_amount=total_amount,
     )
 
@@ -240,6 +241,54 @@ def login_buyer(
 @app.get("/api/auth/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)):
     return UserOut.model_validate(current_user)
+
+
+@app.post("/api/auth/reset-password")
+def buyer_forgot_password_reset(
+    payload: UserForgotPasswordReset,
+    db: Session = Depends(get_db),
+):
+    """Allow a Buyer to reset a forgotten password using registered email + phone number."""
+    user = (
+        db.query(User)
+        .filter(User.email == payload.email, User.role != "admin")
+        .first()
+    )
+    if not user or re.sub(r"\D", "", user.phone_number or "") != payload.phone_number:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email and registered phone number did not match any buyer account.",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {
+        "status": "ok",
+        "message": "Password reset successfully! Please log in with your new password.",
+    }
+
+
+@app.post("/api/auth/change-password")
+def buyer_change_password(
+    payload: UserChangePassword,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Allow a logged-in Buyer to change their password from My Profile."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from your current password.",
+        )
+
+    current_user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"status": "ok", "message": "Your password has been updated successfully."}
 
 
 # ===========================
@@ -336,6 +385,32 @@ def admin_change_password(
     return {
         "status": "ok",
         "message": "Admin password updated successfully.",
+    }
+
+
+@app.post("/api/admin/users/{user_id}/reset-password")
+def admin_reset_user_password(
+    user_id: int,
+    payload: AdminResetUserPassword,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to reset a buyer's forgotten password."""
+    buyer = (
+        db.query(User)
+        .filter(User.id == user_id, User.role != "admin")
+        .first()
+    )
+    if not buyer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Buyer account not found."
+        )
+
+    buyer.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {
+        "status": "ok",
+        "message": f"Password updated for {buyer.full_name} ({buyer.email}).",
     }
 
 
@@ -1029,33 +1104,7 @@ def place_order(
         sum(item.product.price * item.quantity for item in valid_items), 2
     )
     discount_amount = round(items_subtotal * 0.10, 2)
-    new_year_discount = round(items_subtotal * 0.05, 2)
-
-    exchange_discount = 0.0
-    exchange_offer_label = ""
-    item_note = (payload.exchange_item_name or "").strip()
-    if payload.exchange_tier == "standard":
-        exchange_discount = round(min(3000.0, items_subtotal * 0.05), 2)
-        exchange_offer_label = (
-            f"2027 Exchange Offer (Standard • {item_note})"
-            if item_note
-            else "2027 Exchange Offer (Standard)"
-        )
-    elif payload.exchange_tier == "super":
-        exchange_discount = round(min(6000.0, items_subtotal * 0.10), 2)
-        exchange_offer_label = (
-            f"2027 Exchange Offer (Super Mint • {item_note})"
-            if item_note
-            else "2027 Exchange Offer (Super Mint)"
-        )
-
-    discounted_subtotal = max(
-        1.0,
-        round(
-            items_subtotal - discount_amount - new_year_discount - exchange_discount,
-            2,
-        ),
-    )
+    discounted_subtotal = max(1.0, round(items_subtotal - discount_amount, 2))
     delivery_charge = 199.0 if payload.delivery_type == "Fast Delivery" else 0.0
     total_amount = round(discounted_subtotal + delivery_charge, 2)
 
@@ -1085,15 +1134,15 @@ def place_order(
         user_id=current_user.id,
         total_amount=total_amount,
         discount_amount=discount_amount,
-        new_year_discount=new_year_discount,
-        exchange_discount=exchange_discount,
-        exchange_offer_label=exchange_offer_label,
+        new_year_discount=0.0,
+        exchange_discount=0.0,
+        exchange_offer_label="",
         delivery_type=payload.delivery_type,
         delivery_charge=delivery_charge,
         payment_method=payload.payment_method,
         payment_summary=payment_summary,
         status="Order Placed",
-        tracking_note="Order placed & confirmed for 2027 dispatch.",
+        tracking_note="Order placed & confirmed for dispatch.",
         updated_at=utc_now(),
         delivery_full_name=addr.full_name.strip(),
         delivery_mobile_number=addr.mobile_number,
