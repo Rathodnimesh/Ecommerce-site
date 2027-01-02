@@ -22,6 +22,7 @@ export default function ProductDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const isAdminView = location.pathname.startsWith("/admin");
 
   const [product, setProduct] = useState(location.state?.product || null);
   const [loading, setLoading] = useState(!location.state?.product);
@@ -105,11 +106,11 @@ export default function ProductDetailPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link
-        to="/"
+        to={isAdminView ? "/admin/shop" : "/"}
         className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to All Products
+        {isAdminView ? "Back to Admin Shop" : "Back to All Products"}
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-2 lg:p-8">
@@ -212,61 +213,79 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Quantity & Action Buttons */}
-          <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-6">
-            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50">
+          {isAdminView ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-6">
+              <Link
+                to="/admin"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Manage / Edit in Admin Dashboard
+              </Link>
+              <Link
+                to="/admin/shop"
+                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Back to Shop
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-6">
+              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="p-3 text-slate-600 hover:text-indigo-600"
+                  aria-label="Decrease quantity"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="min-w-[36px] text-center text-sm font-bold text-slate-900">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                  className="p-3 text-slate-600 hover:text-indigo-600"
+                  aria-label="Increase quantity"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="p-3 text-slate-600 hover:text-indigo-600"
-                aria-label="Decrease quantity"
+                onClick={handleAdd}
+                disabled={adding}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition ${
+                  addedFeedback
+                    ? "bg-emerald-600"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                } disabled:opacity-60`}
               >
-                <Minus className="h-4 w-4" />
+                {addedFeedback ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Added to Cart!
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="h-4 w-4" />
+                    Add to Cart
+                  </>
+                )}
               </button>
-              <span className="min-w-[36px] text-center text-sm font-bold text-slate-900">
-                {quantity}
-              </span>
+
               <button
                 type="button"
-                onClick={() => setQuantity((q) => Math.min(99, q + 1))}
-                className="p-3 text-slate-600 hover:text-indigo-600"
-                aria-label="Increase quantity"
+                onClick={handleBuyNow}
+                disabled={adding}
+                className="flex-1 rounded-xl border-2 border-indigo-600 bg-indigo-50 px-5 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60"
               >
-                <Plus className="h-4 w-4" />
+                Buy Now
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={adding}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition ${
-                addedFeedback
-                  ? "bg-emerald-600"
-                  : "bg-indigo-600 hover:bg-indigo-700"
-              } disabled:opacity-60`}
-            >
-              {addedFeedback ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  Added to Cart!
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="h-4 w-4" />
-                  Add to Cart
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleBuyNow}
-              disabled={adding}
-              className="flex-1 rounded-xl border-2 border-indigo-600 bg-indigo-50 px-5 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60"
-            >
-              Buy Now
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -101,12 +101,16 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <>
-              <NavLink to="/" end className={navLinkClass}>
+              <NavLink
+                to={isOnAdminRoute && isAdmin ? "/admin/shop" : "/"}
+                end
+                className={navLinkClass}
+              >
                 Shop
               </NavLink>
 
               {isOnAdminRoute && isAdmin ? (
-                <NavLink to="/admin" className={navLinkClass}>
+                <NavLink to="/admin" end className={navLinkClass}>
                   <ShieldCheck className="h-4 w-4 text-amber-400" />
                   Admin Dashboard
                 </NavLink>
@@ -241,7 +245,7 @@ export default function Navbar() {
         <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             <NavLink
-              to="/"
+              to={isOnAdminRoute && isAdmin ? "/admin/shop" : "/"}
               end
               className={navLinkClass}
               onClick={() => setMobileOpen(false)}
@@ -251,6 +255,7 @@ export default function Navbar() {
             {isOnAdminRoute && isAdmin ? (
               <NavLink
                 to="/admin"
+                end
                 className={navLinkClass}
                 onClick={() => setMobileOpen(false)}
               >

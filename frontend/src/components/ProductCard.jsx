@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Check, ShoppingCart } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Check, Eye, ShoppingCart } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { formatDescriptionSummary, formatINR } from "../utils/format";
 import Photo360Viewer from "./Photo360Viewer";
@@ -8,6 +8,8 @@ import Photo360Viewer from "./Photo360Viewer";
 export default function ProductCard({ product }) {
   const { items, addToCart } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdminView = location.pathname.startsWith("/admin");
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
@@ -15,7 +17,10 @@ export default function ProductCard({ product }) {
   const inCartQty = cartItem?.quantity || 0;
 
   const openDetails = () => {
-    navigate(`/product/${product.id}`, { state: { product } });
+    navigate(
+      isAdminView ? `/admin/product/${product.id}` : `/product/${product.id}`,
+      { state: { product } }
+    );
   };
 
   const handleAdd = async (e) => {
@@ -76,28 +81,42 @@ export default function ProductCard({ product }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={adding}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold shadow-sm transition ${
-              justAdded
-                ? "bg-emerald-600 text-white"
-                : "bg-slate-900 text-white hover:bg-indigo-600 active:scale-[0.98] dark:bg-indigo-600 dark:hover:bg-indigo-500"
-            } disabled:opacity-60`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="h-4 w-4" />
-                Added
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="h-4 w-4" />
-                {adding ? "Adding..." : "Add to Cart"}
-              </>
-            )}
-          </button>
+          {isAdminView ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openDetails();
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Eye className="h-4 w-4" />
+              View Details
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={adding}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold shadow-sm transition ${
+                justAdded
+                  ? "bg-emerald-600 text-white"
+                  : "bg-slate-900 text-white hover:bg-indigo-600 active:scale-[0.98] dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              } disabled:opacity-60`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  Added
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="h-4 w-4" />
+                  {adding ? "Adding..." : "Add to Cart"}
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -56,6 +56,22 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/admin/shop"
+                  element={
+                    <AdminRoute>
+                      <HomePage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/product/:id"
+                  element={
+                    <AdminRoute>
+                      <ProductDetailPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
                   path="/product/:id"
                   element={
                     <ProtectedRoute>

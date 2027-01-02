@@ -8,7 +8,7 @@ export default function Photo360Viewer({
   category,
   onExpand,
   onClickImage,
-  autoSpinDefault = false,
+  autoSpinDefault = true,
 }) {
   const [angle, setAngle] = useState(0);
   const [isSpinning, setIsSpinning] = useState(autoSpinDefault);
@@ -16,6 +16,7 @@ export default function Photo360Viewer({
   const dragStartX = useRef(0);
   const dragStartAngle = useRef(0);
   const movedDistance = useRef(0);
+  const spinProgressRef = useRef(0);
 
   useEffect(() => {
     if (!isSpinning || isDragging) return;
@@ -23,9 +24,19 @@ export default function Photo360Viewer({
     let lastTime = performance.now();
 
     const step = (now) => {
-      const dt = (now - lastTime) / 1000;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
-      setAngle((prev) => (prev + dt * 75) % 360);
+      const delta = dt * 165;
+      spinProgressRef.current += delta;
+
+      if (spinProgressRef.current >= 360) {
+        spinProgressRef.current = 0;
+        setAngle(0);
+        setIsSpinning(false);
+        return;
+      }
+
+      setAngle((prev) => (prev + delta) % 360);
       frameId = requestAnimationFrame(step);
     };
 
@@ -37,6 +48,7 @@ export default function Photo360Viewer({
     if (e.target.closest("button")) return;
     setIsDragging(true);
     setIsSpinning(false);
+    spinProgressRef.current = 0;
     dragStartX.current = e.clientX;
     dragStartAngle.current = angle;
     movedDistance.current = 0;
@@ -99,14 +111,20 @@ export default function Photo360Viewer({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            setIsSpinning((prev) => !prev);
+            if (isSpinning) {
+              spinProgressRef.current = 0;
+              setIsSpinning(false);
+            } else {
+              spinProgressRef.current = 0;
+              setIsSpinning(true);
+            }
           }}
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm backdrop-blur transition ${
             isSpinning
               ? "bg-indigo-600 text-white"
               : "bg-slate-900/75 text-white hover:bg-slate-900"
           }`}
-          title={isSpinning ? "Stop 360° spin" : "Start 360° spin"}
+          title={isSpinning ? "Stop 360° spin" : "Rotate 360° once"}
         >
           <RotateCw
             className={`h-3 w-3 ${isSpinning ? "animate-spin" : ""}`}
