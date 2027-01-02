@@ -32,6 +32,7 @@ from schemas import (
     AdminOverviewOut,
     AdminPasswordChange,
     AdminProductCreate,
+    AdminProductUpdate,
     AdminUserDetailOut,
     AuthResponse,
     CartItemAdd,
@@ -418,6 +419,53 @@ def admin_add_product(
     db.commit()
     db.refresh(new_product)
     return ProductOut.model_validate(new_product)
+
+
+@app.put("/api/admin/products/{product_id}", response_model=ProductOut)
+def admin_update_product(
+    product_id: int,
+    payload: AdminProductUpdate,
+    admin_user: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    """Allow Admin to edit any product's name, price, category, image, or description."""
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+
+    clean_name = payload.name.strip()
+    clean_category = payload.category.strip()
+    clean_desc = payload.description.strip()
+    clean_image = (payload.image_url or "").strip()
+
+    if not clean_image:
+        clean_image = default_image_for_category(clean_category)
+
+    existing_cat = (
+        db.query(Category)
+        .filter(Category.name.ilike(clean_category))
+        .first()
+    )
+    if existing_cat:
+        clean_category = existing_cat.name
+    else:
+        db.add(Category(name=clean_category))
+        db.flush()
+
+    product.name = clean_name
+    product.price = round(float(payload.price), 2)
+    product.original_price = round(float(payload.price), 2)
+    product.category = clean_category
+    product.description = clean_desc
+    product.image_url = clean_image
+    product.gallery_images = json.dumps([clean_image])
+    product.is_custom = 1
+
+    db.commit()
+    db.refresh(product)
+    return ProductOut.model_validate(product)
 
 
 @app.delete("/api/admin/products/{product_id}")

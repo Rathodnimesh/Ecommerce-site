@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ShoppingCart } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { formatINR } from "../utils/format";
+import { formatDescriptionSummary, formatINR } from "../utils/format";
 import Photo360Viewer from "./Photo360Viewer";
 
 export default function ProductCard({ product }) {
@@ -61,8 +61,8 @@ export default function ProductCard({ product }) {
         <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 transition group-hover:text-indigo-700">
           {product.name}
         </h3>
-        <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-slate-500">
-          {product.description}
+        <p className="mt-1.5 line-clamp-2 flex-1 break-words text-xs leading-relaxed text-slate-500 [overflow-wrap:anywhere]">
+          {formatDescriptionSummary(product.description)}
         </p>
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">

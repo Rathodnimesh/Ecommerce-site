@@ -149,7 +149,8 @@ export default function AdminDashboardPage() {
     description: "",
     image_url: "",
   });
-  const [addingProduct, setAddingProduct] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [savingProduct, setSavingProduct] = useState(false);
   const [deletingProductId, setDeletingProductId] = useState(null);
   const [productMsg, setProductMsg] = useState("");
   const [productErr, setProductErr] = useState("");
@@ -321,7 +322,38 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleAddProduct = async (e) => {
+  const handleStartEditProduct = (prod) => {
+    setProductErr("");
+    setProductMsg("");
+    setEditingProductId(prod.id);
+    setProductForm({
+      name: prod.name || "",
+      price: String(prod.price ?? ""),
+      category: categories.includes(prod.category) ? prod.category : "__new__",
+      customCategory: categories.includes(prod.category) ? "" : (prod.category || ""),
+      description: prod.description || "",
+      image_url: prod.image_url || "",
+    });
+    const el = document.getElementById("admin-product-form-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleCancelEditProduct = () => {
+    setEditingProductId(null);
+    setProductErr("");
+    setProductForm({
+      name: "",
+      price: "",
+      category: categories[0] || "Mobile",
+      customCategory: "",
+      description: "",
+      image_url: "",
+    });
+  };
+
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
     setProductErr("");
     setProductMsg("");
@@ -345,31 +377,50 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    setAddingProduct(true);
+    setSavingProduct(true);
     try {
-      const res = await api.post("/api/admin/products", {
+      const payload = {
         name: productForm.name.trim(),
         price: numericPrice,
         category: finalCategory,
         description: productForm.description.trim(),
         image_url: productForm.image_url.trim(),
-      });
-      setProductMsg(
-        `Product "${res.data.name}" added to "${res.data.category}"!`
-      );
+      };
+
+      if (editingProductId) {
+        const res = await api.put(
+          `/api/admin/products/${editingProductId}`,
+          payload
+        );
+        setProductMsg(
+          `Product "${res.data.name}" updated successfully!`
+        );
+        setEditingProductId(null);
+      } else {
+        const res = await api.post("/api/admin/products", payload);
+        setProductMsg(
+          `Product "${res.data.name}" added to "${res.data.category}"!`
+        );
+      }
+
       setProductForm({
         name: "",
         price: "",
-        category: res.data.category,
+        category: finalCategory,
         customCategory: "",
         description: "",
         image_url: "",
       });
       await fetchAdminData(true);
     } catch (err) {
-      setProductErr(extractErrorMessage(err, "Failed to add product."));
+      setProductErr(
+        extractErrorMessage(
+          err,
+          editingProductId ? "Failed to update product." : "Failed to add product."
+        )
+      );
     } finally {
-      setAddingProduct(false);
+      setSavingProduct(false);
     }
   };
 
@@ -972,8 +1023,11 @@ export default function AdminDashboardPage() {
           onAddCategory={handleAddCategory}
           productForm={productForm}
           setProductForm={setProductForm}
-          addingProduct={addingProduct}
-          onAddProduct={handleAddProduct}
+          editingProductId={editingProductId}
+          onStartEditProduct={handleStartEditProduct}
+          onCancelEditProduct={handleCancelEditProduct}
+          savingProduct={savingProduct}
+          onSaveProduct={handleSaveProduct}
           onUploadPhoto={handleProductPhotoUpload}
           deletingProductId={deletingProductId}
           onDeleteProduct={handleDeleteProduct}

@@ -96,3 +96,56 @@ export function getIndiaTimeFormatted() {
     hour12: true,
   });
 }
+
+function getFriendlyDomain(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes("bing.com") && u.searchParams.get("u")) {
+      const encoded = u.searchParams.get("u");
+      const base64 = encoded.replace(/^a1/, "").replace(/-/g, "+").replace(/_/g, "/");
+      const decoded = atob(base64);
+      if (decoded.startsWith("http")) {
+        return new URL(decoded).hostname.replace(/^www\./, "");
+      }
+    }
+    return u.hostname.replace(/^www\./, "");
+  } catch {
+    return "product link";
+  }
+}
+
+export function formatDescriptionSummary(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  if (/^https?:\/\/\S+$/i.test(raw)) {
+    return `External reference link (${getFriendlyDomain(raw)})`;
+  }
+  return raw.replace(/https?:\/\/\S+/gi, (url) => `[${getFriendlyDomain(url)}]`);
+}
+
+export function parseDescriptionTokens(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return [];
+  const urlRegex = /(https?:\/\/[^\s]+)/gi;
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = urlRegex.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", value: raw.slice(lastIndex, match.index) });
+    }
+    const url = match[0];
+    parts.push({
+      type: "url",
+      value: url,
+      label: getFriendlyDomain(url),
+    });
+    lastIndex = urlRegex.lastIndex;
+  }
+
+  if (lastIndex < raw.length) {
+    parts.push({ type: "text", value: raw.slice(lastIndex) });
+  }
+  return parts;
+}

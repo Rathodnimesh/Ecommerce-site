@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   ArrowUpDown,
   Palette,
-  RefreshCw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -236,10 +235,6 @@ export default function HomePage() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
               <Tag className="h-3.5 w-3.5 text-amber-300" />
               10% OFF + Extra 5% OFF
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sky-200 ring-1 ring-sky-300/30 backdrop-blur">
-              <RefreshCw className="h-3.5 w-3.5 text-sky-300" />
-              Exchange Offer Live
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-emerald-300 ring-1 ring-white/15 backdrop-blur">
               <ShieldCheck className="h-3.5 w-3.5" />

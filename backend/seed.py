@@ -768,13 +768,14 @@ def seed_products(db: Session) -> None:
     for item in SAMPLE_PRODUCTS:
         existing = existing_by_name.get(item["name"])
         if existing:
-            existing.original_price = item["original_price"]
-            existing.discount_percent = item["discount_percent"]
-            existing.price = item["price"]
-            existing.description = item["description"]
-            existing.category = item["category"]
-            existing.image_url = item["image_url"]
-            existing.gallery_images = item["gallery_images"]
+            if not getattr(existing, "is_custom", 0):
+                existing.original_price = item["original_price"]
+                existing.discount_percent = item["discount_percent"]
+                existing.price = item["price"]
+                existing.description = item["description"]
+                existing.category = item["category"]
+                existing.image_url = item["image_url"]
+                existing.gallery_images = item["gallery_images"]
         else:
             db.add(Product(**item))
 

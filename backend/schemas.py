@@ -244,6 +244,14 @@ class AdminProductCreate(BaseModel):
     image_url: Optional[str] = Field(default="")
 
 
+class AdminProductUpdate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    price: float = Field(..., gt=0)
+    category: str = Field(..., min_length=2, max_length=60)
+    description: str = Field(..., min_length=5, max_length=2000)
+    image_url: Optional[str] = Field(default="")
+
+
 class AdminPasswordChange(BaseModel):
     current_password: str = Field(..., min_length=1, max_length=128)
     new_password: str = Field(..., min_length=6, max_length=128)
