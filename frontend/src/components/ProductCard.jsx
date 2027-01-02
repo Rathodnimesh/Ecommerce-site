@@ -1,17 +1,23 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, Eye, ShoppingCart } from "lucide-react";
+import { Check, Eye, Heart, ShoppingCart } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 import { formatDescriptionSummary, formatINR } from "../utils/format";
 import Photo360Viewer from "./Photo360Viewer";
+import { StarRatingDisplay } from "./StarRating";
 
 export default function ProductCard({ product }) {
   const { items, addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminView = location.pathname.startsWith("/admin");
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+
+  const wishlisted = isInWishlist(product.id);
 
   const cartItem = items.find((item) => item.product_id === product.id);
   const inCartQty = cartItem?.quantity || 0;
@@ -35,6 +41,17 @@ export default function ProductCard({ product }) {
     }
   };
 
+  const handleToggleWishlist = async (e) => {
+    e.stopPropagation();
+    if (isAdminView || wishlistBusy) return;
+    setWishlistBusy(true);
+    try {
+      await toggleWishlist(product.id);
+    } finally {
+      setWishlistBusy(false);
+    }
+  };
+
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-950/5">
       {/* Single Unique 360° Product Photo */}
@@ -51,6 +68,23 @@ export default function ProductCard({ product }) {
           {product.category}
         </span>
 
+        {!isAdminView && (
+          <button
+            type="button"
+            disabled={wishlistBusy}
+            onClick={handleToggleWishlist}
+            aria-label={wishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
+            title={wishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
+            className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full shadow-sm backdrop-blur transition ${
+              wishlisted
+                ? "bg-rose-500 text-white"
+                : "bg-white/90 text-slate-500 hover:bg-rose-50 hover:text-rose-500"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${wishlisted ? "fill-white" : ""}`} />
+          </button>
+        )}
+
         {inCartQty > 0 && (
           <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
             {inCartQty} in cart
@@ -66,6 +100,12 @@ export default function ProductCard({ product }) {
         <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 transition group-hover:text-indigo-700">
           {product.name}
         </h3>
+        <div className="mt-1.5">
+          <StarRatingDisplay
+            rating={product.average_rating}
+            reviewCount={product.review_count}
+          />
+        </div>
         <p className="mt-1.5 line-clamp-2 flex-1 break-words text-xs leading-relaxed text-slate-500 [overflow-wrap:anywhere]">
           {formatDescriptionSummary(product.description)}
         </p>

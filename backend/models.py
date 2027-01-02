@@ -31,6 +31,9 @@ class User(Base):
     login_logs = relationship(
         "LoginLog", back_populates="user", cascade="all, delete-orphan"
     )
+    wishlist_items = relationship(
+        "WishlistItem", back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class LoginLog(Base):
@@ -81,6 +84,38 @@ class CartItem(Base):
     quantity = Column(Integer, nullable=False, default=1)
 
     user = relationship("User", back_populates="cart_items")
+    product = relationship("Product")
+
+
+class WishlistItem(Base):
+    __tablename__ = "wishlist_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    user = relationship("User", back_populates="wishlist_items")
+    product = relationship("Product")
+
+
+class ProductReview(Base):
+    __tablename__ = "product_reviews"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reviewer_name = Column(String(120), nullable=False)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
     product = relationship("Product")
 
 

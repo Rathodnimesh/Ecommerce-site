@@ -5,6 +5,7 @@ import {
   Banknote,
   Check,
   ExternalLink,
+  Heart,
   Minus,
   Plus,
   ShieldCheck,
@@ -14,7 +15,10 @@ import {
 } from "lucide-react";
 import api, { extractErrorMessage } from "../api/client";
 import Photo360Viewer from "../components/Photo360Viewer";
+import ProductReviewsSection from "../components/ProductReviewsSection";
+import { StarRatingDisplay } from "../components/StarRating";
 import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 import { formatINR, parseDescriptionTokens } from "../utils/format";
 
 export default function ProductDetailPage() {
@@ -22,6 +26,7 @@ export default function ProductDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const isAdminView = location.pathname.startsWith("/admin");
 
   const [product, setProduct] = useState(location.state?.product || null);
@@ -30,6 +35,19 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+
+  const wishlisted = product ? isInWishlist(product.id) : false;
+
+  const handleToggleWishlist = async () => {
+    if (!product || wishlistBusy) return;
+    setWishlistBusy(true);
+    try {
+      await toggleWishlist(product.id);
+    } finally {
+      setWishlistBusy(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -114,18 +132,18 @@ export default function ProductDetailPage() {
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-2 lg:p-8">
-        {/* Left: Single Unique 360° Interactive Photo */}
+        {/* Left: Single Unique 360° Interactive Photo (click or drag to rotate) */}
         <div className="min-w-0">
           <div className="overflow-hidden rounded-2xl border border-slate-200">
             <Photo360Viewer
               src={product.image_url}
               alt={product.name}
               category={product.category}
+              spinOnImageClick={true}
             />
           </div>
           <p className="mt-2.5 text-center text-xs font-medium text-slate-500">
-            Drag left or right on the image for 360° view, or click 360° to
-            rotate
+            Click photo or 360° button to rotate, or drag left/right manually
           </p>
         </div>
 
@@ -144,6 +162,22 @@ export default function ProductDetailPage() {
           <h1 className="mt-3 break-words text-2xl font-extrabold text-slate-900 sm:text-3xl">
             {product.name}
           </h1>
+
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <StarRatingDisplay
+              rating={product.average_rating}
+              reviewCount={product.review_count}
+              size="lg"
+            />
+            {!isAdminView && (
+              <Link
+                to={`/product/${product.id}/reviews`}
+                className="text-xs font-bold text-indigo-600 hover:underline"
+              >
+                Read / Write Reviews →
+              </Link>
+            )}
+          </div>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-3">
             <span className="text-3xl font-black text-slate-900">
@@ -284,10 +318,41 @@ export default function ProductDetailPage() {
               >
                 Buy Now
               </button>
+
+              <button
+                type="button"
+                disabled={wishlistBusy}
+                onClick={handleToggleWishlist}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition ${
+                  wishlisted
+                    ? "border-rose-300 bg-rose-50 text-rose-600"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                }`}
+              >
+                <Heart className={`h-4 w-4 ${wishlisted ? "fill-rose-500 text-rose-500" : ""}`} />
+                {wishlisted ? "Wishlisted" : "Wishlist"}
+              </button>
             </div>
           )}
         </div>
       </div>
+
+      {/* Product Reviews & Ratings Section */}
+      <ProductReviewsSection
+        productId={product.id}
+        showFullPageLink={!isAdminView}
+        onSummaryChange={(sum) =>
+          setProduct((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  average_rating: sum.average_rating,
+                  review_count: sum.review_count,
+                }
+              : prev
+          )
+        }
+      />
     </div>
   );
 }

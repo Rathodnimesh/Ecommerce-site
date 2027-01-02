@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Heart,
   LogIn,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   Package,
   ShieldCheck,
@@ -17,10 +19,12 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useTheme } from "../context/ThemeContext";
+import { useWishlist } from "../context/WishlistContext";
 
 export default function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalItems } = useCart();
+  const { wishlistCount } = useWishlist();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -116,6 +120,23 @@ export default function Navbar() {
                 </NavLink>
               ) : (
                 <>
+                  <NavLink to="/wishlist" className={navLinkClass}>
+                    <span className="relative flex items-center gap-1.5">
+                      <Heart className="h-4 w-4 text-rose-500" />
+                      Wishlist
+                      {wishlistCount > 0 && (
+                        <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-extrabold text-white">
+                          {wishlistCount}
+                        </span>
+                      )}
+                    </span>
+                  </NavLink>
+
+                  <NavLink to="/reviews" className={navLinkClass}>
+                    <MessageSquare className="h-4 w-4" />
+                    Reviews
+                  </NavLink>
+
                   <NavLink to="/orders" className={navLinkClass}>
                     <Package className="h-4 w-4" />
                     My Orders
@@ -264,6 +285,22 @@ export default function Navbar() {
               </NavLink>
             ) : (
               <>
+                <NavLink
+                  to="/wishlist"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Heart className="h-4 w-4 text-rose-500" />
+                  Wishlist ({wishlistCount})
+                </NavLink>
+                <NavLink
+                  to="/reviews"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  Product Reviews
+                </NavLink>
                 <NavLink
                   to="/cart"
                   className={navLinkClass}

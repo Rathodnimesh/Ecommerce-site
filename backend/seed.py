@@ -6,7 +6,7 @@ import shutil
 from sqlalchemy.orm import Session
 from auth import hash_password
 from mobile_art import render_back_cover_svg, render_mobile_svg
-from models import CartItem, Category, OrderItem, Product, User
+from models import CartItem, Category, OrderItem, Product, ProductReview, User
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -802,4 +802,40 @@ def seed_admin(db: Session) -> None:
         role="admin",
     )
     db.add(admin_user)
+    db.commit()
+
+
+def seed_reviews(db: Session) -> None:
+    """Seed initial verified reviews once so products show realistic ratings out of the box."""
+    if db.query(ProductReview).count() > 0:
+        return
+
+    sample_templates = [
+        (5, "Aarav Patel", "Excellent quality and fast delivery! Totally worth the price."),
+        (4, "Priya Shah", "Very good build and neat packaging. Cash on Delivery worked smoothly."),
+    ]
+    products = db.query(Product).order_by(Product.id.asc()).all()
+    for idx, prod in enumerate(products):
+        rating1, name1, comment1 = sample_templates[0]
+        rating2, name2, comment2 = sample_templates[1]
+        if idx % 3 == 0:
+            rating2 = 5
+        db.add(
+            ProductReview(
+                product_id=prod.id,
+                user_id=None,
+                reviewer_name=name1,
+                rating=rating1,
+                comment=f"{comment1} ({prod.category})",
+            )
+        )
+        db.add(
+            ProductReview(
+                product_id=prod.id,
+                user_id=None,
+                reviewer_name=name2,
+                rating=rating2,
+                comment=comment2,
+            )
+        )
     db.commit()

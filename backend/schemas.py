@@ -1,7 +1,7 @@
 import json
 import re
 from datetime import datetime, timezone
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -122,6 +122,8 @@ class ProductOut(BaseModel):
     image_url: str
     gallery_images: List[str] = Field(default_factory=list)
     is_custom: int = 0
+    average_rating: float = 0.0
+    review_count: int = 0
 
     @field_validator("gallery_images", mode="before")
     @classmethod
@@ -166,6 +168,63 @@ class CartResponse(BaseModel):
     discount_amount: float = 0.0
     new_year_discount: float = 0.0
     total_amount: float
+
+
+# --- Wishlist & Review Schemas ---
+class WishlistItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: int
+    created_at: datetime
+    product: ProductOut
+
+    @field_validator("created_at", mode="after")
+    @classmethod
+    def ensure_wishlist_utc(cls, v):
+        return _ensure_utc(v)
+
+
+class WishlistToggleResponse(BaseModel):
+    in_wishlist: bool
+    items: List[WishlistItemOut]
+
+
+class ReviewCreate(BaseModel):
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=3, max_length=1000)
+
+
+class ReviewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: int
+    user_id: Optional[int] = None
+    reviewer_name: str
+    rating: int
+    comment: str
+    created_at: datetime
+
+    @field_validator("created_at", mode="after")
+    @classmethod
+    def ensure_review_utc(cls, v):
+        return _ensure_utc(v)
+
+
+class ProductReviewFeedOut(ReviewOut):
+    product_name: str
+    product_category: str
+    product_image_url: str
+    product_price: float
+
+
+class ProductReviewSummaryOut(BaseModel):
+    product_id: int
+    average_rating: float
+    review_count: int
+    rating_counts: Dict[int, int]
+    reviews: List[ReviewOut]
 
 
 # --- Order & Checkout Schemas ---

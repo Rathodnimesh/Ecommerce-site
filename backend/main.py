@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from auth import (
@@ -26,7 +26,18 @@ from database import (
     ensure_schema_columns,
     get_db,
 )
-from models import CartItem, Category, LoginLog, Order, OrderItem, Product, User, utc_now
+from models import (
+    CartItem,
+    Category,
+    LoginLog,
+    Order,
+    OrderItem,
+    Product,
+    ProductReview,
+    User,
+    WishlistItem,
+    utc_now,
+)
 from schemas import (
     AdminCartItemSummary,
     AdminCategoryCreate,
@@ -47,11 +58,17 @@ from schemas import (
     OrderOut,
     OrderStatusUpdate,
     ProductOut,
+    ProductReviewFeedOut,
+    ProductReviewSummaryOut,
+    ReviewCreate,
+    ReviewOut,
     UserChangePassword,
     UserForgotPasswordReset,
     UserLogin,
     UserOut,
     UserRegister,
+    WishlistItemOut,
+    WishlistToggleResponse,
 )
 from seed import (
     CATEGORIES,
@@ -60,6 +77,7 @@ from seed import (
     seed_admin,
     seed_categories,
     seed_products,
+    seed_reviews,
     sync_static_images,
 )
 
@@ -75,6 +93,7 @@ async def lifespan(app: FastAPI):
         seed_categories(db)
         seed_products(db)
         seed_admin(db)
+        seed_reviews(db)
     finally:
         db.close()
     yield
@@ -863,6 +882,92 @@ def list_categories(db: Session = Depends(get_db)):
     return CATEGORIES
 
 
+def _get_rating_stats_map(
+    db: Session, product_ids: Optional[List[int]] = None
+) -> Dict[int, tuple]:
+    query = db.query(
+        ProductReview.product_id,
+        func.avg(ProductReview.rating),
+        func.count(ProductReview.id),
+    )
+    if product_ids is not None:
+        if not product_ids:
+            return {}
+        query = query.filter(ProductReview.product_id.in_(product_ids))
+    rows = query.group_by(ProductReview.product_id).all()
+    return {
+        pid: (round(float(avg_val or 0.0), 1), int(cnt or 0))
+        for pid, avg_val, cnt in rows
+    }
+
+
+def _serialize_products(
+    db: Session, products: List[Product]
+) -> List[ProductOut]:
+    stats = _get_rating_stats_map(db, [p.id for p in products])
+    out: List[ProductOut] = []
+    for p in products:
+        avg_r, cnt = stats.get(p.id, (0.0, 0))
+        item = ProductOut.model_validate(p)
+        item.average_rating = avg_r
+        item.review_count = cnt
+        out.append(item)
+    return out
+
+
+def _build_product_review_summary(
+    db: Session, product_id: int
+) -> ProductReviewSummaryOut:
+    reviews = (
+        db.query(ProductReview)
+        .filter(ProductReview.product_id == product_id)
+        .order_by(ProductReview.created_at.desc(), ProductReview.id.desc())
+        .all()
+    )
+    counts = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+    total = 0
+    for rev in reviews:
+        r = max(1, min(5, int(rev.rating)))
+        counts[r] += 1
+        total += r
+    cnt = len(reviews)
+    avg = round(total / cnt, 1) if cnt > 0 else 0.0
+    return ProductReviewSummaryOut(
+        product_id=product_id,
+        average_rating=avg,
+        review_count=cnt,
+        rating_counts=counts,
+        reviews=[ReviewOut.model_validate(r) for r in reviews],
+    )
+
+
+def _build_wishlist_items(db: Session, user_id: int) -> List[WishlistItemOut]:
+    rows = (
+        db.query(WishlistItem)
+        .options(joinedload(WishlistItem.product))
+        .filter(WishlistItem.user_id == user_id)
+        .order_by(WishlistItem.created_at.desc(), WishlistItem.id.desc())
+        .all()
+    )
+    valid_rows = [row for row in rows if row.product is not None]
+    stats = _get_rating_stats_map(db, [row.product_id for row in valid_rows])
+    result: List[WishlistItemOut] = []
+    for row in valid_rows:
+        prod_out = ProductOut.model_validate(row.product)
+        avg_r, cnt = stats.get(row.product_id, (0.0, 0))
+        prod_out.average_rating = avg_r
+        prod_out.review_count = cnt
+        result.append(
+            WishlistItemOut(
+                id=row.id,
+                product_id=row.product_id,
+                created_at=row.created_at,
+                product=prod_out,
+            )
+        )
+    return result
+
+
 @app.get("/api/products", response_model=List[ProductOut])
 def list_products(
     category: Optional[str] = Query(default=None),
@@ -918,11 +1023,14 @@ def list_products(
         )
 
     if sort == "price_asc":
-        return query.order_by(Product.price.asc(), Product.id.asc()).all()
+        items = query.order_by(Product.price.asc(), Product.id.asc()).all()
+        return _serialize_products(db, items)
     if sort == "price_desc":
-        return query.order_by(Product.price.desc(), Product.id.asc()).all()
+        items = query.order_by(Product.price.desc(), Product.id.asc()).all()
+        return _serialize_products(db, items)
 
-    return query.order_by(Product.id.asc()).all()
+    items = query.order_by(Product.id.asc()).all()
+    return _serialize_products(db, items)
 
 
 @app.get("/api/products/{product_id}", response_model=ProductOut)
@@ -932,7 +1040,153 @@ def get_product(product_id: int, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
         )
-    return product
+    return _serialize_products(db, [product])[0]
+
+
+@app.get("/api/products/{product_id}/reviews", response_model=ProductReviewSummaryOut)
+def get_product_reviews(product_id: int, db: Session = Depends(get_db)):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+    return _build_product_review_summary(db, product_id)
+
+
+@app.post("/api/products/{product_id}/reviews", response_model=ProductReviewSummaryOut)
+def submit_product_review(
+    product_id: int,
+    payload: ReviewCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+
+    existing = (
+        db.query(ProductReview)
+        .filter(
+            ProductReview.product_id == product_id,
+            ProductReview.user_id == current_user.id,
+        )
+        .first()
+    )
+    if existing:
+        existing.rating = payload.rating
+        existing.comment = payload.comment.strip()
+        existing.reviewer_name = current_user.full_name
+        existing.created_at = utc_now()
+    else:
+        db.add(
+            ProductReview(
+                product_id=product_id,
+                user_id=current_user.id,
+                reviewer_name=current_user.full_name,
+                rating=payload.rating,
+                comment=payload.comment.strip(),
+            )
+        )
+    db.commit()
+    return _build_product_review_summary(db, product_id)
+
+
+@app.get("/api/reviews", response_model=List[ProductReviewFeedOut])
+def list_all_reviews(db: Session = Depends(get_db)):
+    rows = (
+        db.query(ProductReview)
+        .options(joinedload(ProductReview.product))
+        .order_by(ProductReview.created_at.desc(), ProductReview.id.desc())
+        .limit(120)
+        .all()
+    )
+    out: List[ProductReviewFeedOut] = []
+    for r in rows:
+        if not r.product:
+            continue
+        out.append(
+            ProductReviewFeedOut(
+                id=r.id,
+                product_id=r.product_id,
+                user_id=r.user_id,
+                reviewer_name=r.reviewer_name,
+                rating=r.rating,
+                comment=r.comment,
+                created_at=r.created_at,
+                product_name=r.product.name,
+                product_category=r.product.category,
+                product_image_url=r.product.image_url,
+                product_price=r.product.price,
+            )
+        )
+    return out
+
+
+# ===========================
+# 2B. Wishlist APIs
+# ===========================
+@app.get("/api/wishlist", response_model=List[WishlistItemOut])
+def get_wishlist(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return _build_wishlist_items(db, current_user.id)
+
+
+@app.post("/api/wishlist/toggle/{product_id}", response_model=WishlistToggleResponse)
+def toggle_wishlist_item(
+    product_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Product not found."
+        )
+
+    existing = (
+        db.query(WishlistItem)
+        .filter(
+            WishlistItem.user_id == current_user.id,
+            WishlistItem.product_id == product_id,
+        )
+        .first()
+    )
+    if existing:
+        db.delete(existing)
+        in_wishlist = False
+    else:
+        db.add(WishlistItem(user_id=current_user.id, product_id=product_id))
+        in_wishlist = True
+
+    db.commit()
+    return WishlistToggleResponse(
+        in_wishlist=in_wishlist,
+        items=_build_wishlist_items(db, current_user.id),
+    )
+
+
+@app.delete("/api/wishlist/remove/{product_id}", response_model=List[WishlistItemOut])
+def remove_wishlist_item(
+    product_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    existing = (
+        db.query(WishlistItem)
+        .filter(
+            WishlistItem.user_id == current_user.id,
+            WishlistItem.product_id == product_id,
+        )
+        .first()
+    )
+    if existing:
+        db.delete(existing)
+        db.commit()
+    return _build_wishlist_items(db, current_user.id)
 
 
 # ===========================

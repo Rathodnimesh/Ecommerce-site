@@ -8,7 +8,8 @@ export default function Photo360Viewer({
   category,
   onExpand,
   onClickImage,
-  autoSpinDefault = true,
+  spinOnImageClick = false,
+  autoSpinDefault = false,
 }) {
   const [angle, setAngle] = useState(0);
   const [isSpinning, setIsSpinning] = useState(autoSpinDefault);
@@ -44,6 +45,11 @@ export default function Photo360Viewer({
     return () => cancelAnimationFrame(frameId);
   }, [isSpinning, isDragging]);
 
+  const toggleSingleSpin = () => {
+    spinProgressRef.current = 0;
+    setIsSpinning((prev) => !prev);
+  };
+
   const handlePointerDown = (e) => {
     if (e.target.closest("button")) return;
     setIsDragging(true);
@@ -64,8 +70,12 @@ export default function Photo360Viewer({
   };
 
   const handlePointerUp = () => {
-    if (isDragging && movedDistance.current < 6 && onClickImage) {
-      onClickImage();
+    if (isDragging && movedDistance.current < 6) {
+      if (spinOnImageClick) {
+        toggleSingleSpin();
+      } else if (onClickImage) {
+        onClickImage();
+      }
     }
     setIsDragging(false);
   };
@@ -81,7 +91,11 @@ export default function Photo360Viewer({
       className={`relative aspect-[4/3] w-full select-none overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200/70 dark:from-slate-800 dark:to-slate-900 ${
         isDragging ? "cursor-grabbing" : "cursor-pointer"
       }`}
-      title="Click for full product info, or drag for 360° view"
+      title={
+        spinOnImageClick
+          ? "Click or drag to rotate 360°"
+          : "Click image for details, or click 360° button to rotate"
+      }
     >
       <div
         className="flex h-full w-full items-center justify-center p-1.5"
@@ -105,26 +119,20 @@ export default function Photo360Viewer({
         />
       </div>
 
-      {/* 360° Controls */}
+      {/* 360° Controls (Only rotates when user clicks) */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            if (isSpinning) {
-              spinProgressRef.current = 0;
-              setIsSpinning(false);
-            } else {
-              spinProgressRef.current = 0;
-              setIsSpinning(true);
-            }
+            toggleSingleSpin();
           }}
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm backdrop-blur transition ${
             isSpinning
               ? "bg-indigo-600 text-white"
               : "bg-slate-900/75 text-white hover:bg-slate-900"
           }`}
-          title={isSpinning ? "Stop 360° spin" : "Rotate 360° once"}
+          title={isSpinning ? "Stop 360° spin" : "Click to rotate 360°"}
         >
           <RotateCw
             className={`h-3 w-3 ${isSpinning ? "animate-spin" : ""}`}

@@ -5,6 +5,7 @@ import ProtectedRoute, { AdminRoute } from "./components/ProtectedRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { WishlistProvider } from "./context/WishlistContext";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import CartPage from "./pages/CartPage";
@@ -14,9 +15,11 @@ import LoginPage from "./pages/LoginPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
 import OrdersPage from "./pages/OrdersPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
+import ProductReviewsPage from "./pages/ProductReviewsPage";
 import RegisterPage from "./pages/RegisterPage";
 import UsersDataPage from "./pages/UsersDataPage";
 import WelcomePage from "./pages/WelcomePage";
+import WishlistPage from "./pages/WishlistPage";
 
 function EntryRoute() {
   const { isAuthenticated, authLoading } = useAuth();
@@ -38,6 +41,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <CartProvider>
+            <WishlistProvider>
             <div className="flex min-h-screen flex-col bg-slate-50 transition-colors dark:bg-slate-950">
             <OrderUpdateNotifier />
             <Navbar />
@@ -76,6 +80,30 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <ProductDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/product/:id/reviews"
+                  element={
+                    <ProtectedRoute>
+                      <ProductReviewsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/reviews"
+                  element={
+                    <ProtectedRoute>
+                      <ProductReviewsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/wishlist"
+                  element={
+                    <ProtectedRoute>
+                      <WishlistPage />
                     </ProtectedRoute>
                   }
                 />
@@ -158,6 +186,7 @@ export default function App() {
               </div>
             </footer>
           </div>
+          </WishlistProvider>
           </CartProvider>
         </AuthProvider>
       </ThemeProvider>
